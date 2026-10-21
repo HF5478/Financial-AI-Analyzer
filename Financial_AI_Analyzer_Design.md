@@ -335,9 +335,9 @@ financial-ai-analyzer/
 
 **Interfaces — Consumes:** `AnnualFacts`. **Produces:** `RatioValue(value: float | None, unit: Literal["pct","x","USD","days"], status: Literal["ok","missing_input","undefined"], inputs: dict[str, float])`; `RATIO_DEFS: dict[str, RatioDef]` (§5.1 list); `compute_ratios(facts: AnnualFacts) -> dict[int, dict[str, RatioValue]]`; `yoy(series: dict[int, float | None]) -> dict[int, dict[str, float | None]]` with keys `abs_change`, `pct_change`, `pp_change` (for pct-unit series).
 
-- [ ] **Step 1: Failing tests** — `test_gross_margin_value` (rev 100, GP 40 → 40.0 pct); `test_current_ratio_value`; `test_ratio_missing_revenue_is_missing_not_zero`; `test_division_by_zero_is_undefined` (equity 0 → D/E `undefined`); `test_yoy_pct_and_pp_change` (margin 40→42 → pp_change 2.0, pct_change 5.0); `test_ratios_on_fixture_apple_fy2024` (gross margin equals hand-computed value from fixture to 1e-9).
-- [ ] **Step 2–4:** Run → FAIL; implement; run → PASS.
-- [ ] **Step 5: Commit** `feat: ratio engine and YoY trends`.
+- [x] **Step 1: Failing tests** — `test_gross_margin_value` (rev 100, GP 40 → 40.0 pct); `test_current_ratio_value`; `test_ratio_missing_revenue_is_missing_not_zero`; `test_division_by_zero_is_undefined` (equity 0 → D/E `undefined`); `test_yoy_pct_and_pp_change` (margin 40→42 → pp_change 2.0, pct_change 5.0); `test_ratios_on_fixture_apple_fy2024` (gross margin equals hand-computed value from fixture to 1e-9).
+- [x] **Step 2–4:** Run → FAIL; implement; run → PASS.
+- [x] **Step 5: Commit** `feat: ratio engine and YoY trends`.
 
 ### Task 5: Fact ledger and canonical formatting (W7)
 
