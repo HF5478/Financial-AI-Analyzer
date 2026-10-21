@@ -1,0 +1,150 @@
+# Canonical items, XBRL taxonomy concepts in fallback order, item types, and derivation rules
+# Per Section 5.1 of Financial AI Analyzer Design Document
+
+revenue:
+  type: flow
+  unit: USD
+  concepts:
+    - Revenues
+    - RevenueFromContractWithCustomerExcludingAssessedTax
+    - RevenueFromContractWithCustomerIncludingAssessedTax
+    - SalesRevenueNet
+
+cost_of_revenue:
+  type: flow
+  unit: USD
+  concepts:
+    - CostOfRevenue
+    - CostOfGoodsAndServicesSold
+    - CostOfGoodsSold
+
+gross_profit:
+  type: flow
+  unit: USD
+  concepts:
+    - GrossProfit
+  derivation: "revenue - cost_of_revenue"
+
+operating_income:
+  type: flow
+  unit: USD
+  concepts:
+    - OperatingIncomeLoss
+
+net_income:
+  type: flow
+  unit: USD
+  concepts:
+    - NetIncomeLoss
+    - ProfitLoss
+
+interest_expense:
+  type: flow
+  unit: USD
+  concepts:
+    - InterestExpense
+    - InterestExpenseNonoperating
+    - InterestExpenseDebt
+
+sga:
+  type: flow
+  unit: USD
+  concepts:
+    - SellingGeneralAndAdministrativeExpense
+
+d_and_a:
+  type: flow
+  unit: USD
+  concepts:
+    - DepreciationDepletionAndAmortization
+    - DepreciationAndAmortization
+    - Depreciation
+
+total_assets:
+  type: stock
+  unit: USD
+  concepts:
+    - Assets
+
+current_assets:
+  type: stock
+  unit: USD
+  concepts:
+    - AssetsCurrent
+
+current_liabilities:
+  type: stock
+  unit: USD
+  concepts:
+    - LiabilitiesCurrent
+
+total_liabilities:
+  type: stock
+  unit: USD
+  concepts:
+    - Liabilities
+  derivation: "LiabilitiesAndStockholdersEquity - equity"
+
+equity:
+  type: stock
+  unit: USD
+  concepts:
+    - StockholdersEquity
+    - StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest
+
+retained_earnings:
+  type: stock
+  unit: USD
+  concepts:
+    - RetainedEarningsAccumulatedDeficit
+
+cash:
+  type: stock
+  unit: USD
+  concepts:
+    - CashAndCashEquivalentsAtCarryingValue
+    - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents
+
+receivables:
+  type: stock
+  unit: USD
+  concepts:
+    - AccountsReceivableNetCurrent
+
+inventory:
+  type: stock
+  unit: USD
+  concepts:
+    - InventoryNet
+
+ppe_net:
+  type: stock
+  unit: USD
+  concepts:
+    - PropertyPlantAndEquipmentNet
+
+long_term_debt:
+  type: stock
+  unit: USD
+  concepts:
+    - LongTermDebtNoncurrent
+    - LongTermDebt
+
+operating_cash_flow:
+  type: flow
+  unit: USD
+  concepts:
+    - NetCashProvidedByUsedInOperatingActivities
+
+capex:
+  type: flow
+  unit: USD
+  concepts:
+    - PaymentsToAcquirePropertyPlantAndEquipment
+
+shares_outstanding:
+  type: shares
+  unit: shares
+  concepts:
+    - dei:EntityCommonStockSharesOutstanding
+    - WeightedAverageNumberOfDilutedSharesOutstanding
