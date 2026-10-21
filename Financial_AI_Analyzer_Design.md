@@ -376,10 +376,10 @@ financial-ai-analyzer/
 
 **Interfaces — Consumes:** `Ledger`, `SECTIONS`, `get_writer`, `verify_numbers`. **Produces:** `writer_messages(company: Company, fy: int, section: Section, entries: list[LedgerEntry], excerpts: list[Excerpt] | None = None) -> list[dict]`; `baseline_messages(company: Company, fy: int, section: Section, raw_facts: dict[str, FactValue]) -> list[dict]` (experiment B0); `SectionReport(section_id: str, text: str, guard: GuardResult, verdicts: list[JudgeVerdict] | None, model: str, latency_s: float, judged: bool)`; `generate_section(ticker: str, fy: int, section_id: str, backend: str, judge: bool) -> SectionReport`.
 
-- [ ] **Step 1: Failing tests** (fake `LLMClient` returning canned text) — `test_prompt_lists_every_slice_entry_display`; `test_prompt_forbids_computation_and_advice` (system message contains both rules); `test_generate_section_attaches_guard_result`; `test_generate_section_unknown_section_raises_keyerror`.
-- [ ] **Step 2–4:** Run → FAIL; implement; run → PASS.
-- [ ] **Step 5: Manual check:** generate `profitability` for AAPL FY2024 with both backends; read output; record in `experiments/notes.md` any guard false positives and fix normalisation with a new test if needed.
-- [ ] **Step 6: Commit** `feat: per-section grounded report writer`.
+- [x] **Step 1: Failing tests** (fake `LLMClient` returning canned text) — `test_prompt_lists_every_slice_entry_display`; `test_prompt_forbids_computation_and_advice` (system message contains both rules); `test_generate_section_attaches_guard_result`; `test_generate_section_unknown_section_raises_keyerror`.
+- [x] **Step 2–4:** Run → FAIL; implement; run → PASS.
+- [x] **Step 5: Manual check:** generate `profitability` for AAPL FY2024 with both backends; read output; record in `experiments/notes.md` any guard false positives and fix normalisation with a new test if needed.
+- [x] **Step 6: Commit** `feat: per-section grounded report writer`.
 
 ### Task 9: FastAPI backend (W8)
 
