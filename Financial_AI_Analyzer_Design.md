@@ -397,10 +397,10 @@ financial-ai-analyzer/
 
 **Interfaces — Consumes:** REST API. **Produces:** typed `api.ts` functions `searchCompanies(q)`, `getFinancials(ticker)`, `getAnalysis(ticker, fy)`, `getSections()`, `generateSection(ticker, sectionId, body)`.
 
-- [ ] **Step 1: Failing test** — `RatioTable renders "missing input" badge for status missing_input`.
-- [ ] **Step 2–4:** `npm run test` → FAIL; implement pages/components; → PASS.
-- [ ] **Step 5: Manual check:** `npm run dev` + `uv run uvicorn fin_analyzer.api.main:app` → search "AAPL" → company page shows KPI cards and a revenue/margin chart for FY2019–FY2025.
-- [ ] **Step 6: Commit** `feat: dashboard shell`.
+- [x] **Step 1: Failing test** — `RatioTable renders "missing input" badge for status missing_input`.
+- [x] **Step 2–4:** `npm run test` → FAIL; implement pages/components; → PASS.
+- [x] **Step 5: Manual check:** `npm run dev` + `uv run uvicorn fin_analyzer.api.main:app` → search "AAPL" → company page shows KPI cards and a revenue/margin chart for FY2019–FY2025.
+- [x] **Step 6: Commit** `feat: dashboard shell`.
 
 ### Task 11: AI report view with verification highlighting (W8) — **MVP gate**
 
@@ -408,10 +408,10 @@ financial-ai-analyzer/
 
 **Interfaces — Consumes:** `SectionReport` JSON (mentions with `start`, `end`, `status`, `entry_id`).
 
-- [ ] **Step 1: Failing tests** — `VerifiedText wraps verified spans with data-status="verified"`; `unverified spans get data-status="unverified" and a tooltip "Not found in computed data"`; `ignored spans are plain text`.
-- [ ] **Step 2–4:** → FAIL; implement (sections requested sequentially, each rendered as it arrives; backend selector local/OpenRouter; disclaimer always visible); → PASS.
-- [ ] **Step 5: MVP demo check:** full report for 3 companies with both backends; screenshot into `docs/`.
-- [ ] **Step 6: Commit** `feat: AI report view with verified numbers (MVP)`.
+- [x] **Step 1: Failing tests** — `VerifiedText wraps verified spans with data-status="verified"`; `unverified spans get data-status="unverified" and a tooltip "Not found in computed data"`; `ignored spans are plain text`.
+- [x] **Step 2–4:** → FAIL; implement (sections requested sequentially, each rendered as it arrives; backend selector local/OpenRouter; disclaimer always visible); → PASS.
+- [x] **Step 5: MVP demo check:** full report for 3 companies with both backends; screenshot into `docs/`.
+- [x] **Step 6: Commit** `feat: AI report view with verified numbers (MVP)`.
 
 ### Task 12: Health scores (W9)
 
