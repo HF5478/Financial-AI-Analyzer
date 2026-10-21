@@ -6,6 +6,8 @@ Per Section 5.2 of Financial AI Analyzer Design Document:
 - Grounded prompts, numeric guard, LLM gateway, and section writer.
 """
 
+from typing import TYPE_CHECKING, Any
+
 from fin_analyzer.insight.ledger import (
     Ledger,
     LedgerEntry,
@@ -19,7 +21,20 @@ from fin_analyzer.insight.sections import (
     get_section,
 )
 
+if TYPE_CHECKING:
+    from fin_analyzer.insight.llm import (
+        BackendUnavailable,
+        LLMClient,
+        LLMResult,
+        get_judge,
+        get_writer,
+        ping,
+    )
+
 __all__ = [
+    "BackendUnavailable",
+    "LLMClient",
+    "LLMResult",
     "Ledger",
     "LedgerEntry",
     "Section",
@@ -27,5 +42,23 @@ __all__ = [
     "SECTIONS_BY_ID",
     "build_ledger",
     "format_value",
+    "get_judge",
     "get_section",
+    "get_writer",
+    "ping",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    if name in {
+        "BackendUnavailable",
+        "LLMClient",
+        "LLMResult",
+        "get_judge",
+        "get_writer",
+        "ping",
+    }:
+        import fin_analyzer.insight.llm as llm
+
+        return getattr(llm, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

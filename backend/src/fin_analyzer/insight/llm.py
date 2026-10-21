@@ -1,0 +1,277 @@
+"""OpenAI-compatible LLM Gateway for Financial AI Analyzer.
+
+Per Section 5.2 of Financial AI Analyzer Design Document:
+- Multi-backend gateway: LM Studio (local) and OpenRouter (hosted API).
+- Unified client with timeout, latency measurement, error wrapping, and JSON mode.
+- Health probe (ping) for backend reachability.
+- Factory functions: get_writer and get_judge.
+- CLI smoke test entrypoint.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import sys
+import time
+from typing import Any, Literal
+
+import httpx
+import openai
+from fin_analyzer.config import Settings
+
+
+class BackendUnavailable(Exception):
+    """Raised when an LLM backend is unreachable, misconfigured, or returns an error."""
+
+    def __init__(self, backend: str, message: str = "") -> None:
+        self.backend: str = backend
+        self.message: str = message
+        full_msg = f"{backend}: {message}" if message else backend
+        super().__init__(full_msg)
+
+
+@dataclass(frozen=True)
+class LLMResult:
+    """Result of an LLM completion."""
+
+    text: str
+    model: str
+    latency_s: float
+    usage: dict[str, Any] | None = None
+
+
+class LLMClient:
+    """Unified client for OpenAI-compatible LLM backends (LM Studio, OpenRouter)."""
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        timeout_s: float = 30.0,
+        backend_name: str = "llm",
+        http_client: httpx.Client | None = None,
+    ) -> None:
+        self.base_url: str = base_url
+        self.api_key: str = api_key
+        self.model: str = model
+        self.timeout_s: float = timeout_s
+        self.backend_name: str = backend_name
+        self._http_client: httpx.Client = http_client or httpx.Client()
+        self.client: openai.OpenAI = openai.OpenAI(
+            base_url=base_url,
+            api_key=api_key,
+            timeout=timeout_s,
+            http_client=self._http_client,
+        )
+
+    def complete(
+        self,
+        messages: list[dict[str, Any]],
+        temperature: float = 0.2,
+        max_tokens: int = 600,
+        json_mode: bool = False,
+    ) -> LLMResult:
+        """Call the LLM backend to complete the given chat messages."""
+        kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
+
+        start_time = time.perf_counter()
+        try:
+            response = self.client.chat.completions.create(**kwargs)
+        except (openai.OpenAIError, httpx.HTTPError, ConnectionError, TimeoutError) as err:
+            raise BackendUnavailable(backend=self.backend_name, message=str(err)) from err
+
+        latency_s = time.perf_counter() - start_time
+
+        text = ""
+        if response.choices and len(response.choices) > 0:
+            content = response.choices[0].message.content
+            text = content if content is not None else ""
+
+        model_returned = getattr(response, "model", None) or self.model
+
+        usage_dict: dict[str, Any] | None = None
+        usage_obj = getattr(response, "usage", None)
+        if usage_obj is not None:
+            if hasattr(usage_obj, "model_dump"):
+                usage_dict = usage_obj.model_dump()
+            elif isinstance(usage_obj, dict):
+                usage_dict = usage_obj
+            else:
+                try:
+                    usage_dict = dict(usage_obj)
+                except Exception:
+                    usage_dict = None
+
+        return LLMResult(
+            text=text,
+            model=model_returned,
+            latency_s=latency_s,
+            usage=usage_dict,
+        )
+
+    def ping(self, timeout_s: float = 5.0) -> bool:
+        """Probe whether the backend is reachable."""
+        # 1. Attempt lightweight models.list
+        try:
+            self.client.models.list(timeout=timeout_s)
+            return True
+        except Exception:
+            pass
+
+        # 2. Fallback to minimal chat completion if /models is not supported or not routed
+        try:
+            self.client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "user", "content": "ping"}],
+                max_tokens=1,
+                timeout=timeout_s,
+            )
+            return True
+        except Exception:
+            return False
+
+    def close(self) -> None:
+        """Close the underlying HTTP client."""
+        try:
+            self._http_client.close()
+        except Exception:
+            pass
+        try:
+            self.client.close()
+        except Exception:
+            pass
+
+    def __enter__(self) -> LLMClient:
+        return self
+
+    def __exit__(self, *args: Any) -> None:
+        self.close()
+
+
+def ping(client: LLMClient) -> bool:
+    """Probe whether the LLM backend is reachable."""
+    return client.ping()
+
+
+def get_writer(
+    backend: Literal["local", "openrouter"],
+    settings: Settings,
+    http_client: httpx.Client | None = None,
+) -> LLMClient:
+    """Get the LLMClient configured as the report writer for the specified backend."""
+    if backend == "local":
+        return LLMClient(
+            base_url=settings.lmstudio_base_url,
+            api_key="lm-studio",
+            model=settings.writer_model_local,
+            timeout_s=60.0,
+            backend_name="local",
+            http_client=http_client,
+        )
+    elif backend == "openrouter":
+        if not settings.openrouter_api_key or not settings.openrouter_api_key.strip():
+            raise BackendUnavailable(
+                backend="openrouter",
+                message="OpenRouter API key not configured",
+            )
+        return LLMClient(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=settings.openrouter_api_key,
+            model=settings.writer_model_api,
+            timeout_s=60.0,
+            backend_name="openrouter",
+            http_client=http_client,
+        )
+    else:
+        raise ValueError(f"Unknown backend: {backend!r}. Expected 'local' or 'openrouter'.")
+
+
+def get_judge(
+    settings: Settings,
+    http_client: httpx.Client | None = None,
+) -> LLMClient | None:
+    """Get the LLMClient configured as the judge, or None if disabled/unconfigured."""
+    if not settings.judge_enabled:
+        return None
+    if not settings.openrouter_api_key or not settings.openrouter_api_key.strip():
+        return None
+    if not settings.judge_model or not settings.judge_model.strip():
+        return None
+
+    return LLMClient(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=settings.openrouter_api_key,
+        model=settings.judge_model,
+        timeout_s=60.0,
+        backend_name="openrouter",
+        http_client=http_client,
+    )
+
+
+def smoke_test() -> None:
+    """CLI smoke test entrypoint for LM Studio and OpenRouter backends."""
+    from fin_analyzer.config import get_settings
+
+    settings = get_settings()
+    print("=== Financial AI Analyzer LLM Gateway Smoke Test ===")
+
+    # 1. Local backend
+    print(f"\n[1/2] Probing local backend ({settings.lmstudio_base_url}, model={settings.writer_model_local})...")
+    try:
+        local_writer = get_writer("local", settings)
+        reachable = local_writer.ping()
+        print(f"Ping reachable: {reachable}")
+        if reachable:
+            res = local_writer.complete(
+                messages=[{"role": "user", "content": "Respond with the single word 'OK'."}],
+                max_tokens=10,
+            )
+            print(f"Completion success: {res.text.strip()} (latency: {res.latency_s:.2f}s, model: {res.model})")
+        else:
+            print("Local backend is not reachable via ping.")
+    except Exception as exc:
+        print(f"Local backend error: {exc}")
+
+    # 2. OpenRouter backend
+    print(f"\n[2/2] Probing OpenRouter backend (model={settings.writer_model_api})...")
+    if not settings.openrouter_api_key:
+        print("OpenRouter backend: skipped (no OPENROUTER_API_KEY configured).")
+    else:
+        try:
+            api_writer = get_writer("openrouter", settings)
+            reachable = api_writer.ping()
+            print(f"Ping reachable: {reachable}")
+            if reachable:
+                res = api_writer.complete(
+                    messages=[{"role": "user", "content": "Respond with the single word 'OK'."}],
+                    max_tokens=10,
+                )
+                print(f"Completion success: {res.text.strip()} (latency: {res.latency_s:.2f}s, model: {res.model})")
+            else:
+                print("OpenRouter backend is not reachable via ping.")
+        except Exception as exc:
+            print(f"OpenRouter backend error: {exc}")
+
+    # 3. Judge status
+    print("\n--- Judge configuration ---")
+    judge = get_judge(settings)
+    if judge is None:
+        print("Judge is disabled or not configured.")
+    else:
+        print(f"Judge configured with model: {judge.model}")
+
+
+if __name__ == "__main__":
+    if "--smoke" in sys.argv:
+        smoke_test()
+    else:
+        print("Usage: python -m fin_analyzer.insight.llm --smoke")
