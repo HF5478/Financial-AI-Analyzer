@@ -1,0 +1,66 @@
+ticker,cik,name,sic,sic_description
+AAPL,320193,Apple Inc.,3571,Electronic Computers
+MSFT,789019,Microsoft Corporation,7372,Services-Prepackaged Software
+NVDA,1045810,NVIDIA Corporation,3674,Semiconductors & Related Devices
+AMZN,1018724,Amazon.com Inc.,5961,Retail-Catalog & Mail-Order Houses
+GOOGL,1652044,Alphabet Inc.,7370,Services-Computer Programming, Data Processing, Etc.
+META,1326801,Meta Platforms Inc.,7370,Services-Computer Programming, Data Processing, Etc.
+TSLA,1318605,Tesla Inc.,3711,Motor Vehicles & Passenger Car Bodies
+LLY,59478,Eli Lilly and Company,2834,Pharmaceutical Preparations
+AVGO,1730168,Broadcom Inc.,3674,Semiconductors & Related Devices
+WMT,104169,Walmart Inc.,5331,Retail-Variety Stores
+XOM,34088,Exxon Mobil Corporation,2911,Petroleum Refining
+JNJ,200406,Johnson & Johnson,2834,Pharmaceutical Preparations
+PG,80424,Procter & Gamble Company,2840,Soap, Detergents, Cleang Preparations, Perfumes, Cosmetics
+HD,354950,The Home Depot Inc.,5211,Lumber & Other Building Materials Dealers
+COST,909832,Costco Wholesale Corporation,5331,Retail-Variety Stores
+MRK,310158,Merck & Co. Inc.,2834,Pharmaceutical Preparations
+ABBV,1551152,AbbVie Inc.,2834,Pharmaceutical Preparations
+CVX,93410,Chevron Corporation,2911,Petroleum Refining
+KO,21344,The Coca-Cola Company,2080,Beverages
+PEP,77476,PepsiCo Inc.,2080,Beverages
+ADBE,796343,Adobe Inc.,7372,Services-Prepackaged Software
+CRM,1108524,Salesforce Inc.,7372,Services-Prepackaged Software
+MCD,63908,McDonald's Corporation,5812,Eating Places
+CSCO,858877,Cisco Systems Inc.,3576,Computer Communications Equipment
+TMO,96943,Thermo Fisher Scientific Inc.,3829,Measuring & Controlling Devices, Nec
+LIN,1707925,Linde plc,2810,Industrial Inorganic Chemicals
+ABT,1800,Abbott Laboratories,2834,Pharmaceutical Preparations
+ORCL,1341439,Oracle Corporation,7372,Services-Prepackaged Software
+AMD,2488,Advanced Micro Devices Inc.,3674,Semiconductors & Related Devices
+INTC,50863,Intel Corporation,3674,Semiconductors & Related Devices
+QCOM,804328,QUALCOMM Incorporated,3663,Radio & TV Broadcasting & Communications Equipment
+TXN,97476,Texas Instruments Incorporated,3674,Semiconductors & Related Devices
+IBM,51143,International Business Machines Corp.,3570,Computer & Office Equipment
+AMAT,6951,Applied Materials Inc.,3674,Semiconductors & Related Devices
+GE,40545,General Electric Company,3724,Aircraft Engines & Engine Parts
+CAT,18230,Caterpillar Inc.,3531,Construction Machinery & Equip
+DIS,1744489,The Walt Disney Company,7990,Services-Miscellaneous Amusement & Recreation
+VZ,732712,Verizon Communications Inc.,4813,Telephone Communications (No Radiotelephone)
+CMCSA,1166691,Comcast Corporation,4841,Cable & Other Pay Television Services
+PFE,78003,Pfizer Inc.,2834,Pharmaceutical Preparations
+NKE,320187,NIKE Inc.,3021,Rubber & Plastics Footwear
+NFLX,1065280,Netflix Inc.,7841,Services-Video Tape Rental
+LOW,60667,Lowe's Companies Inc.,5211,Lumber & Other Building Materials Dealers
+UPS,1090727,United Parcel Service Inc.,4210,Trucking & Courier Services (No Air)
+RTX,101829,RTX Corporation,3724,Aircraft Engines & Engine Parts
+HON,773840,Honeywell International Inc.,3728,Aircraft Parts & Auxiliary Equipment, Nec
+UNP,100885,Union Pacific Corporation,4011,Railroads, Line-Haul Operating
+BA,12927,The Boeing Company,3721,Aircraft
+DE,315189,Deere & Company,3523,Farm Machinery & Equipment
+LMT,936468,Lockheed Martin Corporation,3760,Guided Missiles & Space Vehicles & Parts
+BMY,14272,Bristol-Myers Squibb Company,2834,Pharmaceutical Preparations
+AMGN,318154,Amgen Inc.,2834,Pharmaceutical Preparations
+GILD,882095,Gilead Sciences Inc.,2834,Pharmaceutical Preparations
+SBUX,829224,Starbucks Corporation,5810,Eating & Drinking Places
+TJX,109198,The TJX Companies Inc.,5651,Family Clothing Stores
+BKNG,1075531,Booking Holdings Inc.,7389,Services-Business Services, Nec
+T,932784,AT&T Inc.,4813,Telephone Communications (No Radiotelephone)
+COP,1163165,ConocoPhillips,2911,Petroleum Refining
+EOG,821189,EOG Resources Inc.,1311,Crude Petroleum & Natural Gas
+SLB,87347,Schlumberger Limited,1389,Oil & Gas Field Services, Nec
+NEE,753308,NextEra Energy Inc.,4911,Electric Services
+SO,92122,The Southern Company,4911,Electric Services
+DUK,1326160,Duke Energy Corporation,4931,Electric & Other Services Combined
+CEG,1868275,Constellation Energy Corporation,4911,Electric Services
+A,1090872,Agilent Technologies Inc.,3826,Laboratory Apparatus & Furniture
