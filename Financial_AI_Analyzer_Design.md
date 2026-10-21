@@ -355,10 +355,10 @@ financial-ai-analyzer/
 
 **Interfaces — Produces:** `BackendUnavailable(Exception)` with `.backend: str`; `LLMClient(base_url: str, api_key: str, model: str, timeout_s: float)` with `complete(messages: list[dict], temperature: float = 0.2, max_tokens: int = 600, json_mode: bool = False) -> LLMResult(text: str, model: str, latency_s: float, usage: dict | None)`; `get_writer(backend: Literal["local","openrouter"], settings: Settings) -> LLMClient`; `get_judge(settings: Settings) -> LLMClient | None`; `ping(client: LLMClient) -> bool`.
 
-- [ ] **Step 1: Failing tests** (respx-mocked `/chat/completions`) — `test_local_uses_lmstudio_base_url`; `test_openrouter_sends_bearer_key`; `test_connection_error_raises_backend_unavailable`; `test_get_judge_none_when_disabled_or_no_key`.
-- [ ] **Step 2–4:** Run → FAIL; implement with the `openai` SDK (`OpenAI(base_url=..., api_key=...)`; LM Studio accepts any key string, use `"lm-studio"`); run → PASS.
-- [ ] **Step 5: Manual check:** with LM Studio running Spark-X2.5-4B and a real OpenRouter key, `uv run python -m fin_analyzer.insight.llm --smoke` prints one short completion from each backend.
-- [ ] **Step 6: Commit** `feat: OpenAI-compatible gateway for LM Studio and OpenRouter`.
+- [x] **Step 1: Failing tests** (respx-mocked `/chat/completions`) — `test_local_uses_lmstudio_base_url`; `test_openrouter_sends_bearer_key`; `test_connection_error_raises_backend_unavailable`; `test_get_judge_none_when_disabled_or_no_key`.
+- [x] **Step 2–4:** Run → FAIL; implement with the `openai` SDK (`OpenAI(base_url=..., api_key=...)`; LM Studio accepts any key string, use `"lm-studio"`); run → PASS.
+- [x] **Step 5: Manual check:** with LM Studio running Spark-X2.5-4B and a real OpenRouter key, `uv run python -m fin_analyzer.insight.llm --smoke` prints one short completion from each backend.
+- [x] **Step 6: Commit** `feat: OpenAI-compatible gateway for LM Studio and OpenRouter`.
 
 ### Task 7: Numeric grounding guard (W7)
 
