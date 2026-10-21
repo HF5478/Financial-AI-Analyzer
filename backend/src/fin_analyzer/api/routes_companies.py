@@ -1,0 +1,213 @@
+"""Company lookup, financials, and system health API routes.
+
+Per Section 5.3 and Task 9 of Financial AI Analyzer Design Document.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from fastapi import APIRouter, Depends, HTTPException, Query
+import httpx
+
+from fin_analyzer.analytics.ratios import compute_ratios
+from fin_analyzer.api.schemas import (
+    AnalysisResponse,
+    CompanyFinancialsResponse,
+    CompanyResponse,
+    FactValueResponse,
+    HealthResponse,
+    RatioValueResponse,
+)
+from fin_analyzer.config import Settings, get_settings
+from fin_analyzer.edgar.facts import align_annual_facts, fetch_company_facts
+from fin_analyzer.edgar.http import SecClient
+from fin_analyzer.edgar.universe import Company, find_company, load_universe
+from fin_analyzer.insight.llm import get_writer, ping
+from fin_analyzer.storage.cache import Cache
+
+router = APIRouter(prefix="/api", tags=["companies"])
+
+
+def get_universe_path() -> Path:
+    """Resolve the path to universe.csv."""
+    candidates = [
+        Path(__file__).resolve().parents[3] / "resources" / "universe.csv",
+        Path(__file__).resolve().parents[2] / "resources" / "universe.csv",
+        Path("resources/universe.csv"),
+        Path("backend/resources/universe.csv"),
+    ]
+    for p in candidates:
+        if p.is_file():
+            return p
+    return candidates[0]
+
+
+def get_universe() -> list[Company]:
+    """Load tracked universe companies from universe.csv."""
+    path = get_universe_path()
+    return load_universe(path)
+
+
+def check_sec_reachable(settings: Settings) -> bool:
+    """Check if SEC EDGAR can be contacted cleanly without crashing."""
+    try:
+        with httpx.Client(
+            headers={"User-Agent": settings.sec_user_agent},
+            timeout=2.0,
+            follow_redirects=True,
+        ) as client:
+            resp = client.get("https://data.sec.gov")
+            return resp.status_code < 500
+    except Exception:
+        return False
+
+
+def check_lmstudio_reachable(settings: Settings) -> bool:
+    """Check if local LM Studio instance is reachable via ping."""
+    try:
+        writer = get_writer("local", settings)
+        return ping(writer)
+    except Exception:
+        return False
+
+
+def _resolve_settings(settings: Settings) -> Settings:
+    """Resolve active settings allowing both FastAPI dependency overrides and module monkeypatching."""
+    current = get_settings()
+    if current is not settings:
+        return current
+    return settings
+
+
+@router.get("/health", response_model=HealthResponse)
+def get_health(
+    settings: Settings = Depends(get_settings),
+) -> HealthResponse:
+    """Probe external services and configuration health status."""
+    cfg = _resolve_settings(settings)
+    sec_ok = check_sec_reachable(cfg)
+    lmstudio_ok = check_lmstudio_reachable(cfg)
+    openrouter_configured = bool(cfg.openrouter_api_key)
+    judge_enabled = bool(cfg.judge_enabled and cfg.openrouter_api_key)
+
+    return HealthResponse(
+        sec_reachable=sec_ok,
+        lmstudio_reachable=lmstudio_ok,
+        openrouter_configured=openrouter_configured,
+        judge_enabled=judge_enabled,
+    )
+
+
+@router.get("/companies", response_model=list[CompanyResponse])
+def search_companies(
+    query: str = Query(default="", alias="query"),
+    settings: Settings = Depends(get_settings),
+) -> list[CompanyResponse]:
+    """Search tracked universe companies by ticker prefix or name substring."""
+    if not query or not query.strip():
+        return []
+
+    universe = get_universe()
+    matches = find_company(query, universe)
+    return [
+        CompanyResponse(
+            ticker=c.ticker,
+            name=c.name,
+            cik=c.cik,
+            sic=c.sic,
+            sic_description=c.sic_description,
+        )
+        for c in matches
+    ]
+
+
+@router.get("/companies/{ticker}/financials", response_model=CompanyFinancialsResponse)
+def get_company_financials(
+    ticker: str,
+    settings: Settings = Depends(get_settings),
+) -> CompanyFinancialsResponse:
+    """Retrieve aligned XBRL facts and deterministic ratios per fiscal year."""
+    cfg = _resolve_settings(settings)
+    universe = get_universe()
+    matches = [c for c in universe if c.ticker.upper() == ticker.strip().upper()]
+    if not matches:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Company '{ticker}' not found",
+        )
+    company = matches[0]
+
+    cache = Cache(cfg.cache_db)
+    sec_client = SecClient(user_agent=cfg.sec_user_agent, cache=cache)
+    raw_facts = fetch_company_facts(sec_client, company.cik)
+    annual_facts = align_annual_facts(raw_facts)
+    computed_ratios = compute_ratios(annual_facts)
+
+    all_years = sorted(set(annual_facts.keys()) | set(computed_ratios.keys()))
+
+    facts_resp: dict[int, dict[str, FactValueResponse]] = {}
+    ratios_resp: dict[int, dict[str, RatioValueResponse]] = {}
+
+    for fy in all_years:
+        if fy in annual_facts:
+            facts_resp[fy] = {
+                item_name: FactValueResponse(
+                    item=fv.item,
+                    fiscal_year=fv.fiscal_year,
+                    value=fv.value,
+                    unit=fv.unit,
+                    concept=str(fv.concept),
+                    accession=fv.accession,
+                    period_end=str(fv.period_end),
+                )
+                for item_name, fv in annual_facts[fy].items()
+            }
+        else:
+            facts_resp[fy] = {}
+
+        if fy in computed_ratios:
+            ratios_resp[fy] = {
+                r_name: RatioValueResponse(
+                    value=rv.value,
+                    unit=rv.unit,
+                    status=rv.status,
+                    inputs=rv.inputs,
+                )
+                for r_name, rv in computed_ratios[fy].items()
+            }
+        else:
+            ratios_resp[fy] = {}
+
+    return CompanyFinancialsResponse(
+        ticker=company.ticker,
+        fiscal_years=all_years,
+        facts=facts_resp,
+        ratios=ratios_resp,
+    )
+
+
+@router.get("/companies/{ticker}/analysis", response_model=AnalysisResponse)
+def get_company_analysis(
+    ticker: str,
+    fy: int = Query(...),
+    settings: Settings = Depends(get_settings),
+) -> AnalysisResponse:
+    """Retrieve company analysis overview (placeholder for health scores, flags, peers)."""
+    universe = get_universe()
+    matches = [c for c in universe if c.ticker.upper() == ticker.strip().upper()]
+    if not matches:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Company '{ticker}' not found",
+        )
+    company = matches[0]
+
+    return AnalysisResponse(
+        ticker=company.ticker,
+        fy=fy,
+        scores={},
+        flags=[],
+        peers={},
+        tone=None,
+    )

@@ -1,0 +1,128 @@
+"""Report section definitions and insight generation API routes.
+
+Per Section 5.3 and Task 9 of Financial AI Analyzer Design Document.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from fin_analyzer.api.routes_companies import get_universe
+from fin_analyzer.api.schemas import (
+    GenerateReportRequest,
+    JudgeVerdictResponse,
+    MentionResponse,
+    SectionItemResponse,
+    SectionReportResponse,
+)
+from fin_analyzer.config import Settings, get_settings
+from fin_analyzer.insight.llm import BackendUnavailable
+from fin_analyzer.insight.sections import SECTIONS, SECTIONS_BY_ID
+from fin_analyzer.insight.writer import generate_section
+
+router = APIRouter(prefix="/api", tags=["report"])
+
+
+def _resolve_settings(settings: Settings) -> Settings:
+    """Resolve active settings allowing both FastAPI dependency overrides and module monkeypatching."""
+    current = get_settings()
+    if current is not settings:
+        return current
+    return settings
+
+
+@router.get("/report/sections", response_model=list[SectionItemResponse])
+def get_report_sections() -> list[SectionItemResponse]:
+    """Return list of available insight report sections."""
+    return [
+        SectionItemResponse(id=s.id, title=s.title, available=True)
+        for s in SECTIONS
+    ]
+
+
+@router.post(
+    "/companies/{ticker}/report/{section_id}",
+    response_model=SectionReportResponse,
+)
+def generate_company_report_section(
+    ticker: str,
+    section_id: str,
+    body: GenerateReportRequest,
+    settings: Settings = Depends(get_settings),
+) -> SectionReportResponse:
+    """Generate a grounded and verified insight report section."""
+    # 1. Validate section_id
+    if section_id not in SECTIONS_BY_ID:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown report section id: '{section_id}'",
+        )
+
+    # 2. Case-insensitive ticker lookup
+    universe = get_universe()
+    matches = [c for c in universe if c.ticker.upper() == ticker.strip().upper()]
+    if not matches:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Company '{ticker}' not found",
+        )
+    company = matches[0]
+
+    # 3. Invoke generate_section
+    cfg = _resolve_settings(settings)
+    try:
+        report = generate_section(
+            ticker=company.ticker,
+            fy=body.fy,
+            section_id=section_id,
+            backend=body.backend,
+            judge=body.judge,
+            settings=cfg,
+        )
+    except BackendUnavailable as err:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Backend '{err.backend}' unavailable: {err}",
+        ) from err
+    except KeyError as err:
+        raise HTTPException(
+            status_code=404,
+            detail=str(err),
+        ) from err
+
+    # 4. Transform to SectionReportResponse
+    mentions = [
+        MentionResponse(
+            text=m.mention.text,
+            start=m.mention.start,
+            end=m.mention.end,
+            value=m.mention.value,
+            unit=m.mention.unit,
+            decimals=m.mention.decimals,
+            status=m.status,
+            entry_id=m.entry_id,
+        )
+        for m in report.mentions
+    ]
+
+    verdicts: list[JudgeVerdictResponse] | None = None
+    if report.verdicts is not None:
+        verdicts = [
+            JudgeVerdictResponse(
+                claim=v.claim,
+                verdict=v.verdict,
+                evidence=v.evidence,
+            )
+            for v in report.verdicts
+        ]
+
+    return SectionReportResponse(
+        section_id=report.section_id,
+        text=report.text,
+        mentions=mentions,
+        unsupported_rate=report.unsupported_rate,
+        verdicts=verdicts,
+        model=report.model,
+        latency_s=report.latency_s,
+        judged=report.judged,
+    )
