@@ -387,9 +387,9 @@ financial-ai-analyzer/
 
 **Interfaces — Produces:** the endpoints in §5.3; pydantic response models mirroring `Company`, ratios, `SectionReport`. CORS allows the Vite dev origin.
 
-- [ ] **Step 1: Failing tests** — `test_health_reports_backends`; `test_search_companies`; `test_financials_shape` (years sorted, ratio status present); `test_unknown_ticker_404`; `test_report_section_returns_mentions_with_spans`; `test_report_backend_unavailable_returns_503`.
-- [ ] **Step 2–4:** Run → FAIL; implement; run → PASS.
-- [ ] **Step 5: Commit** `feat: REST API`.
+- [x] **Step 1: Failing tests** — `test_health_reports_backends`; `test_search_companies`; `test_financials_shape` (years sorted, ratio status present); `test_unknown_ticker_404`; `test_report_section_returns_mentions_with_spans`; `test_report_backend_unavailable_returns_503`.
+- [x] **Step 2–4:** Run → FAIL; implement; run → PASS.
+- [x] **Step 5: Commit** `feat: REST API`.
 
 ### Task 10: React dashboard shell (W8)
 
