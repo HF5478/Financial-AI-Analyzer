@@ -8,6 +8,13 @@ Per Section 5.2 of Financial AI Analyzer Design Document:
 
 from typing import TYPE_CHECKING, Any
 
+from fin_analyzer.insight.guard import (
+    CheckedMention,
+    GuardResult,
+    NumberMention,
+    extract_numbers,
+    verify_numbers,
+)
 from fin_analyzer.insight.ledger import (
     Ledger,
     LedgerEntry,
@@ -33,19 +40,24 @@ if TYPE_CHECKING:
 
 __all__ = [
     "BackendUnavailable",
+    "CheckedMention",
+    "GuardResult",
     "LLMClient",
     "LLMResult",
     "Ledger",
     "LedgerEntry",
+    "NumberMention",
     "Section",
     "SECTIONS",
     "SECTIONS_BY_ID",
     "build_ledger",
+    "extract_numbers",
     "format_value",
     "get_judge",
     "get_section",
     "get_writer",
     "ping",
+    "verify_numbers",
 ]
 
 
