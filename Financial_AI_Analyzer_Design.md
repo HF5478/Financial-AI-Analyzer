@@ -345,9 +345,9 @@ financial-ai-analyzer/
 
 **Interfaces — Consumes:** `AnnualFacts`, ratios, `yoy`. **Produces:** `LedgerEntry` (§4.3); `format_value(value: float, unit: str) -> str` (pct → 1 decimal + "%"; pp → 1 decimal + " pp"; x → 2 decimals + "x"; USD → scaled to K/M/B/T with 1 decimal, e.g. "$383.3 billion"; score → 2 decimals; count → integer); `Ledger(entries: list[LedgerEntry])` with `slice(tags: set[str], fy: int) -> list[LedgerEntry]`; `build_ledger(company: Company, facts, ratios, fy: int, extras: dict | None = None) -> Ledger` (extras = scores/peers/flags/tone later); `Section(id: str, title: str, tags: set[str], guidance: str)` and `SECTIONS: list[Section]`.
 
-- [ ] **Step 1: Failing tests** — `test_format_usd_billions` (383_285_000_000 → "$383.3 billion"); `test_format_pct_and_pp`; `test_format_negative_usd` (−45_000_000 → "−$45.0 million"); `test_ledger_contains_current_and_prior_year_and_yoy`; `test_slice_only_section_tags`; `test_ledger_ids_unique`.
-- [ ] **Step 2–4:** Run → FAIL; implement; run → PASS.
-- [ ] **Step 5: Commit** `feat: fact ledger with canonical display strings`.
+- [x] **Step 1: Failing tests** — `test_format_usd_billions` (383_285_000_000 → "$383.3 billion"); `test_format_pct_and_pp`; `test_format_negative_usd` (−45_000_000 → "−$45.0 million"); `test_ledger_contains_current_and_prior_year_and_yoy`; `test_slice_only_section_tags`; `test_ledger_ids_unique`.
+- [x] **Step 2–4:** Run → FAIL; implement; run → PASS.
+- [x] **Step 5: Commit** `feat: fact ledger with canonical display strings`.
 
 ### Task 6: LLM gateway (LM Studio + OpenRouter) (W7)
 
