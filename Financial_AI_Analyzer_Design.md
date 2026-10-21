@@ -366,9 +366,9 @@ financial-ai-analyzer/
 
 **Interfaces — Consumes:** `LedgerEntry`. **Produces:** `NumberMention(text: str, start: int, end: int, value: float, unit: Literal["pct","pp","x","USD","plain"], decimals: int)`; `extract_numbers(text: str) -> list[NumberMention]`; `CheckedMention(mention: NumberMention, status: Literal["verified","unverified","ignored"], entry_id: str | None)`; `GuardResult(mentions: list[CheckedMention], unsupported_rate: float | None)`; `verify_numbers(text: str, entries: list[LedgerEntry]) -> GuardResult`.
 
-- [ ] **Step 1: Failing tests** — `test_extract_currency_with_scale` ("$383.3 billion" → value 383.3e9, unit USD, decimals 1); `test_extract_percent_and_pp`; `test_extract_parentheses_negative` ("(45.0) million" → −45e6); `test_years_and_fiscal_labels_ignored` ("in FY2024 and 2023" → all ignored); `test_guard_rounding_and_scale_tolerance` ("12.5%" vs 12.46 → verified; "$1.2 billion" vs 1_213_000_000 → verified; "12.7%" vs 12.46 → unverified); `test_guard_matches_absolute_value_of_losses`; `test_unit_mismatch_not_verified` ("1.45%" vs entry 1.45 x → unverified); `test_unsupported_rate_none_when_no_checkable_numbers`.
-- [ ] **Step 2–4:** Run → FAIL; implement per §5.2 algorithm; run → PASS.
-- [ ] **Step 5: Commit** `feat: deterministic numeric grounding guard`.
+- [x] **Step 1: Failing tests** — `test_extract_currency_with_scale` ("$383.3 billion" → value 383.3e9, unit USD, decimals 1); `test_extract_percent_and_pp`; `test_extract_parentheses_negative` ("(45.0) million" → −45e6); `test_years_and_fiscal_labels_ignored` ("in FY2024 and 2023" → all ignored); `test_guard_rounding_and_scale_tolerance` ("12.5%" vs 12.46 → verified; "$1.2 billion" vs 1_213_000_000 → verified; "12.7%" vs 12.46 → unverified); `test_guard_matches_absolute_value_of_losses`; `test_unit_mismatch_not_verified` ("1.45%" vs entry 1.45 x → unverified); `test_unsupported_rate_none_when_no_checkable_numbers`.
+- [x] **Step 2–4:** Run → FAIL; implement per §5.2 algorithm; run → PASS.
+- [x] **Step 5: Commit** `feat: deterministic numeric grounding guard`.
 
 ### Task 8: Prompts and section writer (W7)
 
