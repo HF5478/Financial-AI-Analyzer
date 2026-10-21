@@ -299,11 +299,11 @@ financial-ai-analyzer/
 - `Cache(db_path: Path)`: `get(key: str) -> bytes | None`, `put(key: str, data: bytes, ttl_days: int) -> None`.
 - `SecClient(user_agent: str, cache: Cache, max_rps: float = 10.0)`: `get_json(url: str, ttl_days: int = 7) -> dict`.
 
-- [ ] **Step 1: Write failing tests** — `test_cache_roundtrip` (put then get returns same bytes); `test_cache_expired_returns_none` (ttl 0 → None); `test_sec_client_sends_user_agent` (respx asserts header equals configured UA); `test_sec_client_uses_cache` (second call makes no HTTP request); `test_sec_client_rate_limit` (11 uncached calls take ≥ 1.0 s with `max_rps=10`).
-- [ ] **Step 2: Run** `uv run pytest tests/test_cache.py tests/test_http.py -v` → FAIL (import errors).
-- [ ] **Step 3: Implement** the three units. Cache table `cache(key TEXT PRIMARY KEY, data BLOB, expires_at REAL)`. Rate limit by minimum interval between requests. Retry 429/503 up to 3 times with exponential backoff.
-- [ ] **Step 4: Run tests** → PASS.
-- [ ] **Step 5: Commit** `feat: settings, sqlite cache and rate-limited SEC client`.
+- [x] **Step 1: Write failing tests** — `test_cache_roundtrip` (put then get returns same bytes); `test_cache_expired_returns_none` (ttl 0 → None); `test_sec_client_sends_user_agent` (respx asserts header equals configured UA); `test_sec_client_uses_cache` (second call makes no HTTP request); `test_sec_client_rate_limit` (11 uncached calls take ≥ 1.0 s with `max_rps=10`).
+- [x] **Step 2: Run** `uv run pytest tests/test_cache.py tests/test_http.py -v` → FAIL (import errors).
+- [x] **Step 3: Implement** the three units. Cache table `cache(key TEXT PRIMARY KEY, data BLOB, expires_at REAL)`. Rate limit by minimum interval between requests. Retry 429/503 up to 3 times with exponential backoff.
+- [x] **Step 4: Run tests** → PASS.
+- [x] **Step 5: Commit** `feat: settings, sqlite cache and rate-limited SEC client`.
 
 ### Task 2: Company universe (W6)
 
@@ -311,11 +311,11 @@ financial-ai-analyzer/
 
 **Interfaces — Consumes:** `SecClient.get_json`. **Produces:** `Company(ticker: str, cik: int, name: str, sic: int, sic_description: str)`; `is_financial(sic: int) -> bool`; `load_universe(path: Path) -> list[Company]` (financials already removed); `find_company(query: str, universe: list[Company]) -> list[Company]` (ticker prefix or name substring, case-insensitive).
 
-- [ ] **Step 1: Failing tests** — `test_is_financial_bounds` (6000 and 6799 → True; 5999 and 6800 → False); `test_load_universe_excludes_financials` (fixture CSV with one bank → absent); `test_find_company_by_ticker_and_name` ("aap" → AAPL first; "micro" → MSFT).
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement.** `build_universe.py` reads the S&P 500 snapshot (ticker list, dated), maps ticker→CIK via `https://www.sec.gov/files/company_tickers.json`, fetches SIC from `https://data.sec.gov/submissions/CIK##########.json`, writes `resources/universe.csv`.
-- [ ] **Step 4: Run tests** → PASS; run the script once and commit the generated CSV.
-- [ ] **Step 5: Commit** `feat: S&P 500 non-financial universe`.
+- [x] **Step 1: Failing tests** — `test_is_financial_bounds` (6000 and 6799 → True; 5999 and 6800 → False); `test_load_universe_excludes_financials` (fixture CSV with one bank → absent); `test_find_company_by_ticker_and_name` ("aap" → AAPL first; "micro" → MSFT).
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Implement.** `build_universe.py` reads the S&P 500 snapshot (ticker list, dated), maps ticker→CIK via `https://www.sec.gov/files/company_tickers.json`, fetches SIC from `https://data.sec.gov/submissions/CIK##########.json`, writes `resources/universe.csv`.
+- [x] **Step 4: Run tests** → PASS; run the script once and commit the generated CSV.
+- [x] **Step 5: Commit** `feat: S&P 500 non-financial universe`.
 
 ### Task 3: Concept mapping and fiscal-year alignment (W6)
 
