@@ -323,11 +323,11 @@ financial-ai-analyzer/
 
 **Interfaces — Produces:** `FactValue` (§4.3); `AnnualFacts = dict[int, dict[str, FactValue]]`; `fetch_company_facts(client: SecClient, cik: int) -> dict`; `align_annual_facts(companyfacts: dict, concept_map: dict, years: range = range(2019, 2026)) -> AnnualFacts`.
 
-- [ ] **Step 1: Failing tests** — `test_revenue_fallback_concept` (company tagging only `RevenueFromContractWithCustomerExcludingAssessedTax` → `revenue` present, `concept` records that tag); `test_flow_item_requires_annual_duration` (quarterly duration facts ignored); `test_latest_filed_value_wins` (restated comparative replaces original); `test_fiscal_year_alignment_january_year_end` (WMT period ending 2025-01-31 labelled FY2025, consecutive years without gaps); `test_gross_profit_derived_when_untagged`.
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement** per D5: for each 10-K accession, current period end = max `end` among its `fp == "FY"` facts; label = that filing's `fy`; build `period_end → fiscal_year` map, then assign every annual fact by its `end`.
-- [ ] **Step 4: Run tests** → PASS.
-- [ ] **Step 5: Commit** `feat: XBRL concept mapping and fiscal-year alignment`.
+- [x] **Step 1: Failing tests** — `test_revenue_fallback_concept` (company tagging only `RevenueFromContractWithCustomerExcludingAssessedTax` → `revenue` present, `concept` records that tag); `test_flow_item_requires_annual_duration` (quarterly duration facts ignored); `test_latest_filed_value_wins` (restated comparative replaces original); `test_fiscal_year_alignment_january_year_end` (WMT period ending 2025-01-31 labelled FY2025, consecutive years without gaps); `test_gross_profit_derived_when_untagged`.
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Implement** per D5: for each 10-K accession, current period end = max `end` among its `fp == "FY"` facts; label = that filing's `fy`; build `period_end → fiscal_year` map, then assign every annual fact by its `end`.
+- [x] **Step 4: Run tests** → PASS.
+- [x] **Step 5: Commit** `feat: XBRL concept mapping and fiscal-year alignment`.
 
 ### Task 4: Ratio engine (W6)
 
