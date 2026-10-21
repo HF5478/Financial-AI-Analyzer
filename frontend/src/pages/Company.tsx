@@ -6,6 +6,7 @@ import BackendSelector, { BackendType } from '../components/BackendSelector';
 import KpiCards from '../components/KpiCards';
 import TrendChart from '../components/TrendChart';
 import RatioTable from '../components/RatioTable';
+import ReportView from '../components/ReportView';
 
 interface CompanyProps {
   ticker: string;
@@ -274,19 +275,14 @@ export const Company: React.FC<CompanyProps> = ({
             </div>
           )}
 
-          {/* TAB 6: AI Report (Placeholder for Task 11) */}
+          {/* TAB 6: AI Report */}
           {activeTab === 'report' && (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
-              <FileText className="w-12 h-12 text-indigo-400 mx-auto mb-3" />
-              <h3 className="text-lg font-semibold text-gray-900">AI Report View</h3>
-              <p className="text-sm text-gray-500 max-w-md mx-auto mt-2">
-                Grounded per-section commentary with live numerical verification highlighting and qualitative LLM-as-a-judge verdicts.
-              </p>
-              <div className="mt-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium">
-                <HelpCircle className="w-4 h-4" />
-                Integration scheduled for Task 11 (MVP Gate)
-              </div>
-            </div>
+            <ReportView
+              ticker={ticker}
+              fy={activeFy}
+              backend={backend}
+              judge={judge}
+            />
           )}
         </div>
       )}
