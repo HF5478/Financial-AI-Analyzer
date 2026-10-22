@@ -130,40 +130,4 @@ def baseline_messages(
     ]
 
 
-def judge_messages(
-    section_text: str,
-    entries: list[LedgerEntry],
-    excerpts: list[Excerpt] | None = None,
-) -> list[dict[str, str]]:
-    """Build messages for the LLM judge verifying qualitative claims against ledger and excerpts."""
-    sys_prompt = (
-        "You are an impartial financial fact-checking judge.\n"
-        "Your task is to evaluate the qualitative claims made in a financial report section against the provided financial facts and excerpts.\n"
-        "For each distinct factual or causal claim in the text, determine if it is:\n"
-        "- 'supported': directly substantiated by the facts or excerpts.\n"
-        "- 'contradicted': contradicted by the facts or excerpts.\n"
-        "- 'not_verifiable': cannot be verified using only the provided facts or excerpts.\n\n"
-        "Respond with a JSON object containing a 'claims' array of objects:\n"
-        '{"claims": [{"claim": "<claim text>", "verdict": "supported"|"contradicted"|"not_verifiable", "evidence": ["<id>", ...]}]}'
-    )
-    user_lines = [
-        "Report Section Text:",
-        section_text,
-        "",
-        "Allowed Financial Facts:",
-    ]
-    for e in entries:
-        user_lines.append(f"{e.id} | {e.label} | {e.display} | {e.period}")
-    if excerpts:
-        user_lines.append("")
-        user_lines.append("Filing Excerpts:")
-        for exc in excerpts:
-            exc_id = getattr(exc, "id", None) if hasattr(exc, "id") else exc.get("id")
-            exc_text = getattr(exc, "text", None) if hasattr(exc, "text") else exc.get("text")
-            user_lines.append(f"[{exc_id}] {exc_text}")
-    user_lines.append("")
-    user_lines.append("Evaluate each claim and return valid JSON.")
-    return [
-        {"role": "system", "content": sys_prompt},
-        {"role": "user", "content": "\n".join(user_lines)},
-    ]
+from fin_analyzer.insight.judge import judge_messages

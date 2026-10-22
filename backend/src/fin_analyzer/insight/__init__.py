@@ -15,6 +15,12 @@ from fin_analyzer.insight.guard import (
     extract_numbers,
     verify_numbers,
 )
+from fin_analyzer.insight.judge import (
+    JudgeFailed,
+    JudgeVerdict,
+    judge_messages,
+    judge_section,
+)
 from fin_analyzer.insight.ledger import (
     Ledger,
     LedgerEntry,
@@ -24,7 +30,6 @@ from fin_analyzer.insight.ledger import (
 from fin_analyzer.insight.prompts import (
     Excerpt,
     baseline_messages,
-    judge_messages,
     writer_messages,
 )
 from fin_analyzer.insight.sections import (
@@ -34,10 +39,8 @@ from fin_analyzer.insight.sections import (
     get_section,
 )
 from fin_analyzer.insight.writer import (
-    JudgeVerdict,
     SectionReport,
     generate_section,
-    judge_section,
 )
 
 if TYPE_CHECKING:
@@ -55,6 +58,7 @@ __all__ = [
     "CheckedMention",
     "Excerpt",
     "GuardResult",
+    "JudgeFailed",
     "JudgeVerdict",
     "LLMClient",
     "LLMResult",
