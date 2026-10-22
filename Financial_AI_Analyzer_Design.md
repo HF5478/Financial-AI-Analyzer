@@ -445,9 +445,9 @@ financial-ai-analyzer/
 **Files:** Create `insight/judge.py`; Test `tests/test_judge.py`.
 **Produces:** `JudgeVerdict(claim: str, verdict: Literal["supported","contradicted","not_verifiable"], evidence: list[str])`; `judge_messages(section_text: str, entries: list[LedgerEntry], excerpts: list[Excerpt] | None) -> list[dict]`; `judge_section(client: LLMClient, section_text: str, entries, excerpts=None) -> list[JudgeVerdict]`.
 
-- [ ] **Step 1: Failing tests** (fake client) — `test_parses_valid_json_verdicts`; `test_retries_once_on_invalid_json_then_raises_judgefailed`; `test_unknown_verdict_value_rejected`.
-- [ ] **Step 2–4:** → FAIL; implement; wire into `generate_section` (`judged=False` when judge unavailable); UI verdict chips; → PASS.
-- [ ] **Step 5: Commit** `feat: LLM-as-a-judge for qualitative claims`.
+- [x] **Step 1: Failing tests** (fake client) — `test_parses_valid_json_verdicts`; `test_retries_once_on_invalid_json_then_raises_judgefailed`; `test_unknown_verdict_value_rejected`.
+- [x] **Step 2–4:** → FAIL; implement; wire into `generate_section` (`judged=False` when judge unavailable); UI verdict chips; → PASS.
+- [x] **Step 5: Commit** `feat: LLM-as-a-judge for qualitative claims`.
 
 ### Task 16: Reference set and data-accuracy check (W9) — evaluation E1
 
