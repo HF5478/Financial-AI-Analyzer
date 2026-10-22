@@ -7,11 +7,13 @@ from check_reference import (
     load_reference_set,
     run_accuracy_check,
 )
+from template_report import generate_template_section
 
 __all__ = [
     "RefResult",
     "RefRow",
     "compare",
+    "generate_template_section",
     "load_reference_set",
     "run_accuracy_check",
 ]
