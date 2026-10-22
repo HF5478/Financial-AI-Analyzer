@@ -427,9 +427,9 @@ financial-ai-analyzer/
 **Files:** Create `analytics/flags.py`; Test `tests/test_flags.py`.
 **Produces:** `RedFlag(id: str, severity: Literal["info","warning","high"], title: str, evidence_ids: list[str])`; `detect_flags(facts, ratios, scores, fy: int, tone: ToneResult | None = None) -> list[RedFlag]` implementing the §5.1 rules.
 
-- [ ] **Step 1: Failing tests** — one test per rule with a minimal fixture that triggers it and one that does not, e.g. `test_receivables_outpace_revenue_flag`, `test_positive_ni_negative_ocf_flag`, `test_no_flags_on_healthy_fixture`; `test_flag_evidence_ids_exist_in_ledger`.
-- [ ] **Step 2–4:** → FAIL; implement; → PASS. Add `red_flags` section + Red flags tab.
-- [ ] **Step 5: Commit** `feat: rule-based red flags`.
+- [x] **Step 1: Failing tests** — one test per rule with a minimal fixture that triggers it and one that does not, e.g. `test_receivables_outpace_revenue_flag`, `test_positive_ni_negative_ocf_flag`, `test_no_flags_on_healthy_fixture`; `test_flag_evidence_ids_exist_in_ledger`.
+- [x] **Step 2–4:** → FAIL; implement; → PASS. Add `red_flags` section + Red flags tab.
+- [x] **Step 5: Commit** `feat: rule-based red flags`.
 
 ### Task 14: Peer benchmarking (W9)
 
