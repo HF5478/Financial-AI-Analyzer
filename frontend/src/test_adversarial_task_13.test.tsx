@@ -197,16 +197,16 @@ describe('Adversarial Test Suite: Task 13 Red Flags & Forensics', () => {
       const infoFlag = res.flags.find((f: RedFlagPayload) => f.severity === 'info');
 
       expect(highFlag).toBeDefined();
-      expect(highFlag.id).toBe('altman_distress');
-      expect(highFlag.evidence_ids).toEqual(['altman_z2.FY2024']);
+      expect(highFlag!.id).toBe('altman_distress');
+      expect(highFlag!.evidence_ids).toEqual(['altman_z2.FY2024']);
 
       expect(warningFlag).toBeDefined();
-      expect(warningFlag.id).toBe('receivables_outpace_revenue');
-      expect(warningFlag.evidence_ids).toHaveLength(2);
+      expect(warningFlag!.id).toBe('receivables_outpace_revenue');
+      expect(warningFlag!.evidence_ids).toHaveLength(2);
 
       expect(infoFlag).toBeDefined();
-      expect(infoFlag.id).toBe('liabilities_outpace_assets');
-      expect(infoFlag.evidence_ids).toHaveLength(2);
+      expect(infoFlag!.id).toBe('liabilities_outpace_assets');
+      expect(infoFlag!.evidence_ids).toHaveLength(2);
     });
 
     it('handles flags with empty evidence_ids array without crashing', async () => {

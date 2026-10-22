@@ -1,12 +1,10 @@
-import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { ReportView } from './components/ReportView';
 import * as api from './api';
 import type {
   JudgeVerdictResponse,
   SectionItemResponse,
-  SectionReportResponse,
 } from './api';
 
 describe('Adversarial Test Suite: Task 15 LLM-as-a-Judge Frontend Quality & Resilience', () => {

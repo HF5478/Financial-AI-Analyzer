@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { ReportView } from './components/ReportView';
@@ -6,7 +5,6 @@ import * as api from './api';
 import type {
   Excerpt,
   SectionItemResponse,
-  SectionReportResponse,
 } from './api';
 
 describe('Adversarial Test Suite: Task 17 Cited 10-K Excerpts & RAG Drawer Frontend Quality', () => {

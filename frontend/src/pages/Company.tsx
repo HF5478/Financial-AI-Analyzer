@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, RefreshCw, AlertCircle, FileText, Activity, Users, ShieldAlert, BarChart3, HelpCircle } from 'lucide-react';
+import { ArrowLeft, RefreshCw, AlertCircle, FileText, Activity, Users, ShieldAlert, BarChart3 } from 'lucide-react';
 import { CompanyFinancialsResponse, CompanyResponse, getFinancials, getAnalysis, AnalysisResponse } from '../api';
 import Disclaimer from '../components/Disclaimer';
 import BackendSelector, { BackendType } from '../components/BackendSelector';
