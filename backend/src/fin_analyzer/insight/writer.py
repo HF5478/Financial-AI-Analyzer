@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fin_analyzer.analytics.ratios import RatioValue, compute_ratios
+from fin_analyzer.analytics.scores import compute_scores
 from fin_analyzer.config import Settings, get_settings
 from fin_analyzer.edgar.facts import (
     AnnualFacts,
@@ -207,7 +208,8 @@ def generate_section(
         if ratios is None:
             ratios = compute_ratios(facts)
 
-        ledger = build_ledger(company, facts, ratios, fy)
+        scores = compute_scores(facts, fy)
+        ledger = build_ledger(company, facts, ratios, fy, extras={"scores": scores})
 
     # 4. Slice ledger for section tags and fiscal year
     entries = ledger.slice(section.tags, fy)

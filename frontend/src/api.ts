@@ -42,10 +42,18 @@ export interface CompanyFinancialsResponse {
   ratios: Record<number, Record<string, RatioValueResponse>>;
 }
 
+export interface ScoreResult {
+  name: string;
+  value: number | null;
+  label: string | null;
+  components: Record<string, number | null>;
+  status: "ok" | "missing_input" | "undefined";
+}
+
 export interface AnalysisResponse {
   ticker: string;
   fy: number;
-  scores: Record<string, any>;
+  scores: Record<string, ScoreResult>;
   flags: any[];
   peers: Record<string, any>;
   tone: any | null;

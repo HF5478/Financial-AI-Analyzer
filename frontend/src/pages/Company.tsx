@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, RefreshCw, AlertCircle, FileText, Activity, Users, ShieldAlert, BarChart3, HelpCircle } from 'lucide-react';
-import { CompanyFinancialsResponse, CompanyResponse, getFinancials } from '../api';
+import { CompanyFinancialsResponse, CompanyResponse, getFinancials, getAnalysis, AnalysisResponse } from '../api';
 import Disclaimer from '../components/Disclaimer';
 import BackendSelector, { BackendType } from '../components/BackendSelector';
 import KpiCards from '../components/KpiCards';
 import TrendChart from '../components/TrendChart';
 import RatioTable from '../components/RatioTable';
+import HealthScores from '../components/HealthScores';
 import ReportView from '../components/ReportView';
 
 interface CompanyProps {
@@ -31,6 +32,10 @@ export const Company: React.FC<CompanyProps> = ({
   const [backend, setBackend] = useState<BackendType>('local');
   const [judge, setJudge] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+
+  const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
+  const [analysisLoading, setAnalysisLoading] = useState<boolean>(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -73,6 +78,30 @@ export const Company: React.FC<CompanyProps> = ({
   const currentFacts = (financials?.facts && financials.facts[activeFy]) || {};
   const prevFacts = (prevFy && financials?.facts && financials.facts[prevFy]) || {};
   const currentRatios = (financials?.ratios && financials.ratios[activeFy]) || {};
+
+  useEffect(() => {
+    if (!ticker) return;
+    let isMounted = true;
+    setAnalysisLoading(true);
+    setAnalysisError(null);
+
+    getAnalysis(ticker, activeFy)
+      .then((data) => {
+        if (!isMounted) return;
+        setAnalysis(data);
+      })
+      .catch((err: any) => {
+        if (!isMounted) return;
+        setAnalysisError(err.message || `Failed to fetch analysis for ${ticker}`);
+      })
+      .finally(() => {
+        if (isMounted) setAnalysisLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [ticker, activeFy]);
 
   const tabs: Array<{ key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { key: 'overview', label: 'Overview', icon: BarChart3 },
@@ -230,19 +259,14 @@ export const Company: React.FC<CompanyProps> = ({
             </div>
           )}
 
-          {/* TAB 3: Health (Placeholder for Task 12) */}
+          {/* TAB 3: Health */}
           {activeTab === 'health' && (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
-              <ShieldAlert className="w-12 h-12 text-indigo-400 mx-auto mb-3" />
-              <h3 className="text-lg font-semibold text-gray-900">Health Scores</h3>
-              <p className="text-sm text-gray-500 max-w-md mx-auto mt-2">
-                Altman Z''-Score (bankruptcy risk), Piotroski F-Score (financial strength), and Beneish M-Score (earnings manipulation detection).
-              </p>
-              <div className="mt-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium">
-                <HelpCircle className="w-4 h-4" />
-                Integration scheduled for Task 12
-              </div>
-            </div>
+            <HealthScores
+              scores={analysis?.scores}
+              loading={analysisLoading}
+              error={analysisError}
+              fy={activeFy}
+            />
           )}
 
           {/* TAB 4: Peers (Placeholder for Task 14) */}

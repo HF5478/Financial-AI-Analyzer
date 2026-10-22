@@ -376,13 +376,16 @@ def test_cors_headers(client: TestClient) -> None:
 
 
 def test_analysis_placeholder_shape(client: TestClient) -> None:
-    """Verify GET /api/companies/{ticker}/analysis?fy= returns valid placeholder contract."""
+    """Verify GET /api/companies/{ticker}/analysis?fy= returns valid analysis contract with scores."""
     resp = client.get("/api/companies/AAPL/analysis?fy=2024")
     assert resp.status_code == 200
     data = resp.json()
     assert data["ticker"] == "AAPL"
     assert data["fy"] == 2024
-    assert data["scores"] == {}
+    assert isinstance(data["scores"], dict)
+    assert "altman_z2" in data["scores"]
+    assert "piotroski_f" in data["scores"]
+    assert "beneish_m" in data["scores"]
     assert data["flags"] == []
     assert data["peers"] == {}
     assert data["tone"] is None
