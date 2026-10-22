@@ -473,9 +473,9 @@ financial-ai-analyzer/
 **Files:** Create `analytics/sentiment.py`; Test `tests/test_sentiment.py`.
 **Produces:** `ToneResult(positive: int, negative: int, uncertainty: int, words: int, net_tone: float | None, uncertainty_share: float | None)`; `load_lm_dictionary(path: Path) -> LMDictionary`; `tone(text: str, d: LMDictionary) -> ToneResult` with net_tone = (pos − neg) / (pos + neg).
 
-- [ ] **Step 1: Failing tests** — `test_tone_counts_case_insensitive`; `test_liability_is_not_negative` (finance dictionary property); `test_net_tone_none_when_no_sentiment_words`.
-- [ ] **Step 2–4:** → FAIL; implement; add tone entries to ledger, tone-gap / tone-shift rules to Task 13 (with tests), Tone panel in UI; → PASS.
-- [ ] **Step 5: Commit** `feat: Loughran–McDonald tone and tone flags`.
+- [x] **Step 1: Failing tests** — `test_tone_counts_case_insensitive`; `test_liability_is_not_negative` (finance dictionary property); `test_net_tone_none_when_no_sentiment_words`.
+- [x] **Step 2–4:** → FAIL; implement; add tone entries to ledger, tone-gap / tone-shift rules to Task 13 (with tests), Tone panel in UI; → PASS.
+- [x] **Step 5: Commit** `feat: Loughran–McDonald tone and tone flags`.
 
 ### Task 19: Experiments E2–E5 (W10)
 
