@@ -106,6 +106,14 @@ class JudgeVerdictResponse(BaseModel):
     evidence: list[str] = Field(default_factory=list)
 
 
+class ExcerptResponse(BaseModel):
+    """Qualitative 10-K text excerpt item."""
+
+    id: str
+    item: str
+    text: str
+
+
 class SectionReportResponse(BaseModel):
     """Verified section report output."""
 
@@ -117,3 +125,4 @@ class SectionReportResponse(BaseModel):
     model: str
     latency_s: float
     judged: bool
+    excerpts: list[ExcerptResponse] | None = None

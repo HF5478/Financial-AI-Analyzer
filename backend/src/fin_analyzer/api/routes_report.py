@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from fin_analyzer.api.routes_companies import get_universe
 from fin_analyzer.api.schemas import (
+    ExcerptResponse,
     GenerateReportRequest,
     JudgeVerdictResponse,
     MentionResponse,
@@ -116,6 +117,17 @@ def generate_company_report_section(
             for v in report.verdicts
         ]
 
+    excerpts: list[ExcerptResponse] | None = None
+    if report.excerpts is not None:
+        excerpts = [
+            ExcerptResponse(
+                id=e.id,
+                item=e.item,
+                text=e.text,
+            )
+            for e in report.excerpts
+        ]
+
     return SectionReportResponse(
         section_id=report.section_id,
         text=report.text,
@@ -125,4 +137,5 @@ def generate_company_report_section(
         model=report.model,
         latency_s=report.latency_s,
         judged=report.judged,
+        excerpts=excerpts,
     )

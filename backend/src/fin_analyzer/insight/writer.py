@@ -29,6 +29,7 @@ from fin_analyzer.edgar.facts import (
     align_annual_facts,
     fetch_company_facts,
 )
+from fin_analyzer.edgar.filing_text import get_10k_sections
 from fin_analyzer.edgar.http import SecClient
 from fin_analyzer.edgar.universe import Company, find_company, load_universe
 from fin_analyzer.insight.guard import CheckedMention, GuardResult, verify_numbers
@@ -45,6 +46,7 @@ from fin_analyzer.insight.prompts import (
     Excerpt,
     writer_messages,
 )
+from fin_analyzer.insight.retrieval import ExcerptIndex, chunk
 from fin_analyzer.insight.sections import Section, get_section
 from fin_analyzer.storage.cache import Cache
 
@@ -67,6 +69,7 @@ class SectionReport:
     model: str
     latency_s: float
     judged: bool
+    excerpts: list[Excerpt] | None = None
 
     @property
     def mentions(self) -> list[CheckedMention]:
@@ -159,6 +162,37 @@ def generate_section(
     # 4. Slice ledger for section tags and fiscal year
     entries = ledger.slice(section.tags, fy)
 
+    # 4.5. Retrieve 10-K qualitative excerpts if not explicitly provided
+    if excerpts is None:
+        if section_id == "risks":
+            try:
+                cache = Cache(cfg.cache_db)
+                filing_sections = get_10k_sections(company.ticker, fy, cache=cache)
+                item_1a = filing_sections.get("1A", "")
+                if item_1a:
+                    chunks = chunk(item_1a, item="1A")
+                    if chunks:
+                        index = ExcerptIndex.build(chunks)
+                        query = f"{company.name} risk factors uncertainties headwinds competition market operational regulatory"
+                        retrieved = index.search(query, k=4)
+                        excerpts = retrieved if retrieved else chunks[:4]
+            except Exception:
+                excerpts = None
+        elif section_id == "overview":
+            try:
+                cache = Cache(cfg.cache_db)
+                filing_sections = get_10k_sections(company.ticker, fy, cache=cache)
+                item_7 = filing_sections.get("7", "")
+                if item_7:
+                    chunks = chunk(item_7, item="7")
+                    if chunks:
+                        index = ExcerptIndex.build(chunks)
+                        query = f"{company.name} executive overview financial condition operating results"
+                        retrieved = index.search(query, k=4)
+                        excerpts = retrieved if retrieved else chunks[:4]
+            except Exception:
+                excerpts = None
+
     # 5. Build prompt messages
     messages = writer_messages(
         company=company,
@@ -204,4 +238,5 @@ def generate_section(
         model=llm_result.model,
         latency_s=llm_result.latency_s,
         judged=judged,
+        excerpts=excerpts,
     )

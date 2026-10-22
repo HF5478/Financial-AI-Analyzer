@@ -28,9 +28,13 @@ from fin_analyzer.insight.ledger import (
     format_value,
 )
 from fin_analyzer.insight.prompts import (
-    Excerpt,
     baseline_messages,
     writer_messages,
+)
+from fin_analyzer.insight.retrieval import (
+    Excerpt,
+    ExcerptIndex,
+    chunk,
 )
 from fin_analyzer.insight.sections import (
     SECTIONS,
@@ -57,6 +61,7 @@ __all__ = [
     "BackendUnavailable",
     "CheckedMention",
     "Excerpt",
+    "ExcerptIndex",
     "GuardResult",
     "JudgeFailed",
     "JudgeVerdict",
@@ -71,6 +76,7 @@ __all__ = [
     "SectionReport",
     "baseline_messages",
     "build_ledger",
+    "chunk",
     "extract_numbers",
     "format_value",
     "generate_section",
