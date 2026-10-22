@@ -17,16 +17,8 @@ from typing import Any
 from fin_analyzer.edgar.facts import FactValue
 from fin_analyzer.edgar.universe import Company
 from fin_analyzer.insight.ledger import LedgerEntry
+from fin_analyzer.insight.retrieval import Excerpt
 from fin_analyzer.insight.sections import Section
-
-
-@dataclass(frozen=True)
-class Excerpt:
-    """Qualitative text excerpt from a 10-K filing item (e.g. Item 1A Risk Factors or Item 7 MD&A)."""
-
-    id: str
-    item: str
-    text: str
 
 
 WRITER_SYSTEM_PROMPT = """You are a professional financial analyst writing an educational report for retail investors / students.

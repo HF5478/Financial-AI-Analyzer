@@ -103,6 +103,12 @@ export interface JudgeVerdictResponse {
   evidence: string[];
 }
 
+export interface Excerpt {
+  id: string;
+  item: string;
+  text: string;
+}
+
 export interface SectionReportResponse {
   section_id: string;
   text: string;
@@ -112,6 +118,7 @@ export interface SectionReportResponse {
   model: string;
   latency_s: number;
   judged: boolean;
+  excerpts?: Excerpt[] | null;
 }
 
 export const API_BASE = (import.meta.env?.VITE_API_BASE as string) || "/api";

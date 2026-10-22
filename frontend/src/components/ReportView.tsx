@@ -10,6 +10,9 @@ import {
   Cpu,
   Clock,
   Sparkles,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   getSections,
@@ -47,6 +50,14 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [currentGeneratingIndex, setCurrentGeneratingIndex] = useState<number>(0);
+  const [expandedExcerpts, setExpandedExcerpts] = useState<Record<string, boolean>>({});
+
+  const toggleExcerpts = (sectionId: string) => {
+    setExpandedExcerpts((prev) => ({
+      ...prev,
+      [sectionId]: prev[sectionId] === false ? true : false,
+    }));
+  };
 
   const activeRunRef = useRef<number>(0);
   const sectionsCacheRef = useRef<SectionItemResponse[]>([]);
@@ -351,6 +362,19 @@ export const ReportView: React.FC<ReportViewProps> = ({
                           : '0.0% unverified'}
                       </span>
 
+                      {/* Cited Excerpts Count badge */}
+                      {report.excerpts && report.excerpts.length > 0 && (
+                        <span
+                          data-testid="cited-excerpts-badge"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                        >
+                          <BookOpen className="w-3 h-3 text-indigo-600" />
+                          <span>
+                            {report.excerpts.length} Excerpt{report.excerpts.length > 1 ? 's' : ''}
+                          </span>
+                        </span>
+                      )}
+
                       {/* Model & Latency badge */}
                       <span
                         data-testid="model-latency-badge"
@@ -456,6 +480,82 @@ export const ReportView: React.FC<ReportViewProps> = ({
                             </div>
                           </div>
                         )}
+
+                      {/* 10-K Qualitative Excerpts (RAG) */}
+                      {report.excerpts && report.excerpts.length > 0 && (
+                        <div
+                          className="mt-5 pt-4 border-t border-gray-100"
+                          data-testid={`excerpts-section-${sec.id}`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleExcerpts(sec.id)}
+                            data-testid={`toggle-excerpts-${sec.id}`}
+                            className="w-full flex items-center justify-between text-left text-xs font-semibold text-gray-700 hover:text-indigo-600 transition group select-none"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                              <span className="uppercase tracking-wider text-[11px] text-gray-500 font-semibold group-hover:text-indigo-600">
+                                10-K Qualitative Excerpts ({report.excerpts.length})
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {report.excerpts.map((exc) => (
+                                  <span
+                                    key={exc.id}
+                                    data-testid={`cited-pill-${exc.id}`}
+                                    className="bg-indigo-100 text-indigo-800 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border border-indigo-200"
+                                  >
+                                    [{exc.id}]
+                                  </span>
+                                ))}
+                              </div>
+                              {expandedExcerpts[sec.id] !== false ? (
+                                <ChevronUp className="w-4 h-4 text-gray-400 group-hover:text-indigo-600" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-indigo-600" />
+                              )}
+                            </div>
+                          </button>
+
+                          {expandedExcerpts[sec.id] !== false && (
+                            <div
+                              data-testid={`excerpts-drawer-${sec.id}`}
+                              className="mt-3 space-y-2.5"
+                            >
+                              {report.excerpts.map((exc) => (
+                                <div
+                                  key={exc.id}
+                                  data-testid={`excerpt-card-${exc.id}`}
+                                  className="bg-indigo-50/40 border border-indigo-100 rounded-lg p-3 text-xs"
+                                >
+                                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                                    <div className="flex items-center gap-2">
+                                      <span
+                                        data-testid={`excerpt-id-${exc.id}`}
+                                        className="bg-indigo-600 text-white text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shadow-2xs"
+                                      >
+                                        [{exc.id}]
+                                      </span>
+                                      <span className="text-[11px] font-semibold text-gray-700">
+                                        {exc.item === '1A'
+                                          ? 'Item 1A (Risk Factors)'
+                                          : exc.item === '7'
+                                          ? "Item 7 (Management's Discussion & Analysis)"
+                                          : `Item ${exc.item}`}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <p className="text-gray-700 leading-relaxed text-[11px] italic pl-2.5 border-l-2 border-indigo-400 bg-white/70 py-1.5 px-2 rounded-r">
+                                    "{exc.text}"
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
