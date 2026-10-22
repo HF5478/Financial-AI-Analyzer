@@ -418,9 +418,9 @@ financial-ai-analyzer/
 **Files:** Create `analytics/scores.py`; Test `tests/test_scores.py`.
 **Produces:** `ScoreResult(name: str, value: float | None, label: str | None, components: dict[str, float | None], status: str)`; `altman_z2(facts: AnnualFacts, fy: int)`, `piotroski_f(facts, fy)`, `beneish_m(facts, fy)` → `ScoreResult`.
 
-- [ ] **Step 1: Failing tests** — `test_altman_z2_formula_and_zones` (hand-made inputs → expected value; 2.61 → "safe", 1.0 → "distress"); `test_piotroski_counts_nine_signals` (all-good fixture → 9); `test_piotroski_needs_prior_year` (first year → status `missing_input`); `test_beneish_formula` (all indices 1, TATA 0 → −4.84+0.920+0.528+0.404+0.892+0.115−0.172−0.327 = −2.48); `test_beneish_flag_above_threshold`.
-- [ ] **Step 2–4:** → FAIL; implement; → PASS. Add scores to ledger `extras` and `health_scores` section; add Health tab in UI.
-- [ ] **Step 5: Commit** `feat: Altman Z'', Piotroski F, Beneish M`.
+- [x] **Step 1: Failing tests** — `test_altman_z2_formula_and_zones` (hand-made inputs → expected value; 2.61 → "safe", 1.0 → "distress"); `test_piotroski_counts_nine_signals` (all-good fixture → 9); `test_piotroski_needs_prior_year` (first year → status `missing_input`); `test_beneish_formula` (all indices 1, TATA 0 → −4.84+0.920+0.528+0.404+0.892+0.115−0.172−0.327 = −2.48); `test_beneish_flag_above_threshold`.
+- [x] **Step 2–4:** → FAIL; implement; → PASS. Add scores to ledger `extras` and `health_scores` section; add Health tab in UI.
+- [x] **Step 5: Commit** `feat: Altman Z'', Piotroski F, Beneish M`.
 
 ### Task 13: Red flags (W9)
 
