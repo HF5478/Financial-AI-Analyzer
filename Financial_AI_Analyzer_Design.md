@@ -464,9 +464,9 @@ financial-ai-analyzer/
 **Files:** Create `edgar/filing_text.py`, `insight/retrieval.py`; Test `tests/test_retrieval.py`.
 **Produces:** `get_10k_sections(ticker: str, fy: int) -> dict[Literal["1A","7"], str]` (edgartools `Company(ticker).get_filings(form="10-K")` → `filing.obj()` → `.risk_factors`, `.management_discussion`; cached); `Excerpt(id: str, item: str, text: str)`; `chunk(text: str, item: str, max_words: int = 180) -> list[Excerpt]`; `ExcerptIndex.build(excerpts)` and `.search(query: str, k: int = 4) -> list[Excerpt]` (fastembed `BAAI/bge-small-en-v1.5`, cosine on normalised NumPy matrix).
 
-- [ ] **Step 1: Failing tests** — `test_chunk_respects_paragraphs_and_max_words`; `test_search_returns_most_similar_first` (tiny synthetic corpus); `test_excerpt_ids_stable`.
-- [ ] **Step 2–4:** → FAIL; implement; add `risks` section with `[E#]` citations rendered as expandable quotes; → PASS.
-- [ ] **Step 5: Commit** `feat: cited 10-K excerpts (RAG)`.
+- [x] **Step 1: Failing tests** — `test_chunk_respects_paragraphs_and_max_words`; `test_search_returns_most_similar_first` (tiny synthetic corpus); `test_excerpt_ids_stable`.
+- [x] **Step 2–4:** → FAIL; implement; add `risks` section with `[E#]` citations rendered as expandable quotes; → PASS.
+- [x] **Step 5: Commit** `feat: cited 10-K excerpts (RAG)`.
 
 ### Task 18 (Could): Loughran–McDonald tone (W10)
 
