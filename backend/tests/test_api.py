@@ -386,7 +386,14 @@ def test_analysis_placeholder_shape(client: TestClient) -> None:
     assert "altman_z2" in data["scores"]
     assert "piotroski_f" in data["scores"]
     assert "beneish_m" in data["scores"]
-    assert data["flags"] == []
+    assert isinstance(data["flags"], list)
+    if data["flags"]:
+        for flag in data["flags"]:
+            assert "id" in flag
+            assert "severity" in flag
+            assert "title" in flag
+            assert "description" in flag
+            assert "evidence_ids" in flag
     assert data["peers"] == {}
     assert data["tone"] is None
 

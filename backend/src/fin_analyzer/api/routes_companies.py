@@ -10,6 +10,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 import httpx
 
+from fin_analyzer.analytics.flags import detect_flags
 from fin_analyzer.analytics.ratios import compute_ratios
 from fin_analyzer.analytics.scores import compute_scores
 from fin_analyzer.api.schemas import (
@@ -210,15 +211,18 @@ def get_company_analysis(
         sec_client = SecClient(user_agent=cfg.sec_user_agent, cache=cache)
         raw_facts = fetch_company_facts(sec_client, company.cik)
         annual_facts = align_annual_facts(raw_facts)
+        computed_ratios = compute_ratios(annual_facts)
         scores = compute_scores(annual_facts, fy)
+        flags = detect_flags(annual_facts, computed_ratios, scores, fy)
     except Exception:
         scores = compute_scores({}, fy)
+        flags = detect_flags({}, {}, scores, fy)
 
     return AnalysisResponse(
         ticker=company.ticker,
         fy=fy,
         scores=scores,
-        flags=[],
+        flags=[f.to_dict() for f in flags],
         peers={},
         tone=None,
     )

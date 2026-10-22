@@ -50,11 +50,19 @@ export interface ScoreResult {
   status: "ok" | "missing_input" | "undefined";
 }
 
+export interface RedFlag {
+  id: string;
+  severity: "info" | "warning" | "high";
+  title: string;
+  description: string;
+  evidence_ids: string[];
+}
+
 export interface AnalysisResponse {
   ticker: string;
   fy: number;
   scores: Record<string, ScoreResult>;
-  flags: any[];
+  flags: RedFlag[];
   peers: Record<string, any>;
   tone: any | null;
 }
