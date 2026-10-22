@@ -436,9 +436,9 @@ financial-ai-analyzer/
 **Files:** Create `analytics/peers.py`, `scripts/build_peer_table.py`; Test `tests/test_peers.py`.
 **Produces:** `peer_group(company: Company, universe: list[Company], min_peers: int = 5) -> list[Company]`; `PeerStat(value: float | None, peer_median: float | None, percentile: float | None, n: int)`; `peer_stats(ticker: str, fy: int, table: PeerTable) -> dict[str, PeerStat]`; `PeerTable.load(cache: Cache)`.
 
-- [ ] **Step 1: Failing tests** — `test_peer_group_two_digit_sic`; `test_peer_group_widens_to_one_digit`; `test_percentile_rank_ties`; `test_missing_peer_values_excluded_from_n`.
-- [ ] **Step 2–4:** → FAIL; implement; run `build_peer_table.py` (stores ratios for all universe companies, all years); → PASS. Add `peers` section + Peers tab.
-- [ ] **Step 5: Commit** `feat: SIC peer percentiles`.
+- [x] **Step 1: Failing tests** — `test_peer_group_two_digit_sic`; `test_peer_group_widens_to_one_digit`; `test_percentile_rank_ties`; `test_missing_peer_values_excluded_from_n`.
+- [x] **Step 2–4:** → FAIL; implement; run `build_peer_table.py` (stores ratios for all universe companies, all years); → PASS. Add `peers` section + Peers tab.
+- [x] **Step 5: Commit** `feat: SIC peer percentiles`.
 
 ### Task 15: LLM-as-a-judge (W9)
 
