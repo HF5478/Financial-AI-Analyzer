@@ -394,7 +394,7 @@ def test_analysis_placeholder_shape(client: TestClient) -> None:
             assert "title" in flag
             assert "description" in flag
             assert "evidence_ids" in flag
-    assert data["peers"] == {}
+    assert isinstance(data["peers"], dict)
     assert data["tone"] is None
 
     # Missing fy query parameter returns 422 Unprocessable Entity

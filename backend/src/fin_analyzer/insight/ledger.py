@@ -15,6 +15,7 @@ from dataclasses import dataclass
 import math
 from typing import Any
 
+from fin_analyzer.analytics.peers import PeerStat
 from fin_analyzer.analytics.ratios import RATIO_DEFS, RatioValue
 from fin_analyzer.analytics.trends import yoy
 from fin_analyzer.edgar.facts import AnnualFacts
@@ -614,6 +615,101 @@ def build_ledger(
                             entries[idx] = new_entry
                             break
 
+    def _add_peer_stat(ratio_id: str, stat: Any) -> None:
+        is_obj = isinstance(stat, PeerStat) or (hasattr(stat, "percentile") and hasattr(stat, "peer_median") and hasattr(stat, "n"))
+        is_map = isinstance(stat, dict) and ("percentile" in stat or "peer_median" in stat or "n" in stat)
+        if not (is_obj or is_map):
+            return
+
+        pct = getattr(stat, "percentile", None) if is_obj else stat.get("percentile")
+        med = getattr(stat, "peer_median", None) if is_obj else stat.get("peer_median")
+        n = getattr(stat, "n", None) if is_obj else stat.get("n")
+        val = getattr(stat, "value", None) if is_obj else stat.get("value")
+
+        ratio_def = RATIO_DEFS.get(ratio_id)
+        ratio_label = ratio_def.label if ratio_def else ratio_id.replace("_", " ").capitalize()
+        ratio_unit = ratio_def.unit if ratio_def else "score"
+
+        if pct is not None and not (isinstance(pct, float) and math.isnan(pct)):
+            p_val = float(pct)
+            add_entry(
+                LedgerEntry(
+                    id=f"{ratio_id}.peer_percentile.FY{fy}",
+                    label=f"{ratio_label} peer percentile",
+                    value=p_val,
+                    unit="pct",
+                    period=f"FY{fy}",
+                    display=format_value(p_val, "pct"),
+                    source=f"peers.{ratio_id}.percentile",
+                    tags=("peers",),
+                )
+            )
+
+        if med is not None and not (isinstance(med, float) and math.isnan(med)):
+            m_val = float(med)
+            add_entry(
+                LedgerEntry(
+                    id=f"{ratio_id}.peer_median.FY{fy}",
+                    label=f"{ratio_label} peer median",
+                    value=m_val,
+                    unit=ratio_unit,
+                    period=f"FY{fy}",
+                    display=format_value(m_val, ratio_unit),
+                    source=f"peers.{ratio_id}.peer_median",
+                    tags=("peers",),
+                )
+            )
+
+        if n is not None:
+            n_val = float(n)
+            add_entry(
+                LedgerEntry(
+                    id=f"{ratio_id}.peer_n.FY{fy}",
+                    label=f"{ratio_label} peer cohort size",
+                    value=n_val,
+                    unit="count",
+                    period=f"FY{fy}",
+                    display=format_value(n_val, "count"),
+                    source=f"peers.{ratio_id}.n",
+                    tags=("peers",),
+                )
+            )
+
+        ev_id = f"{ratio_id}.FY{fy}"
+        if ev_id in entries_by_id:
+            old_e = entries_by_id[ev_id]
+            if "peers" not in old_e.tags:
+                new_tags = tuple(sorted(set(old_e.tags) | {"peers"}))
+                new_entry = LedgerEntry(
+                    id=old_e.id,
+                    label=old_e.label,
+                    value=old_e.value,
+                    unit=old_e.unit,
+                    period=old_e.period,
+                    display=old_e.display,
+                    source=old_e.source,
+                    tags=new_tags,
+                )
+                entries_by_id[ev_id] = new_entry
+                for idx, ent in enumerate(entries):
+                    if ent.id == ev_id:
+                        entries[idx] = new_entry
+                        break
+        elif val is not None and not (isinstance(val, float) and math.isnan(val)):
+            v_val = float(val)
+            add_entry(
+                LedgerEntry(
+                    id=f"{ratio_id}.peer_value.FY{fy}",
+                    label=f"{ratio_label} target value",
+                    value=v_val,
+                    unit=ratio_unit,
+                    period=f"FY{fy}",
+                    display=format_value(v_val, ratio_unit),
+                    source=f"peers.{ratio_id}.value",
+                    tags=("peers",),
+                )
+            )
+
     if extras:
         if isinstance(extras, (list, tuple, set)):
             for item in extras:
@@ -670,6 +766,8 @@ def build_ledger(
                                 add_entry(sub_v)
                             elif hasattr(sub_v, "severity") and hasattr(sub_v, "evidence_ids"):
                                 _add_red_flag(sub_v)
+                            elif isinstance(sub_v, PeerStat) or (hasattr(sub_v, "peer_median") and hasattr(sub_v, "percentile")) or (isinstance(sub_v, dict) and ("peer_median" in sub_v or "percentile" in sub_v)):
+                                _add_peer_stat(sub_k, sub_v)
                             elif isinstance(sub_v, (int, float)):
                                 e_id = sub_k if f"FY{fy}" in sub_k else f"{sub_k}.FY{fy}"
                                 if any(t in sub_k for t in ("altman", "z_score", "m_score", "score")):

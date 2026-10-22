@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fin_analyzer.analytics.flags import detect_flags
+from fin_analyzer.analytics.peers import PeerTable, peer_stats
 from fin_analyzer.analytics.ratios import RatioValue, compute_ratios
 from fin_analyzer.analytics.scores import compute_scores
 from fin_analyzer.config import Settings, get_settings
@@ -211,7 +212,24 @@ def generate_section(
 
         scores = compute_scores(facts, fy)
         flags = detect_flags(facts, ratios, scores, fy)
-        ledger = build_ledger(company, facts, ratios, fy, extras={"scores": scores, "red_flags": flags})
+        peers_extras: dict[str, Any] = {}
+        try:
+            cache = Cache(cfg.cache_db)
+            table = PeerTable.load(cache)
+            if not table.get_ratios(company.ticker, fy) and fy in ratios:
+                if company.ticker.upper() not in table.data:
+                    table.data[company.ticker.upper()] = {}
+                table.data[company.ticker.upper()][fy] = {
+                    k: rv.value for k, rv in ratios[fy].items()
+                }
+            peers_extras = peer_stats(company.ticker, fy, table)
+        except Exception:
+            peers_extras = {}
+
+        extras: dict[str, Any] = {"scores": scores, "red_flags": flags}
+        if peers_extras:
+            extras["peers"] = peers_extras
+        ledger = build_ledger(company, facts, ratios, fy, extras=extras)
 
     # 4. Slice ledger for section tags and fiscal year
     entries = ledger.slice(section.tags, fy)

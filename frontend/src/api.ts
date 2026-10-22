@@ -58,12 +58,19 @@ export interface RedFlag {
   evidence_ids: string[];
 }
 
+export interface PeerStat {
+  value: number | null;
+  peer_median: number | null;
+  percentile: number | null;
+  n: number;
+}
+
 export interface AnalysisResponse {
   ticker: string;
   fy: number;
   scores: Record<string, ScoreResult>;
   flags: RedFlag[];
-  peers: Record<string, any>;
+  peers: Record<string, PeerStat>;
   tone: any | null;
 }
 
