@@ -644,26 +644,61 @@ def build_ledger(
                                     )
                                 )
                             elif isinstance(sub_v, dict) and "value" in sub_v:
-                                e_id = sub_k if f"FY{fy}" in sub_k else f"{sub_k}.FY{fy}"
-                                e_val = float(sub_v["value"])
-                                e_unit = sub_v.get("unit", "score")
-                                e_label = sub_v.get("label", sub_k.replace("_", " ").capitalize())
-                                e_tags = tuple(sub_v.get("tags", tuple(cat_tags)))
-                                e_period = sub_v.get("period", f"FY{fy}")
-                                e_display = sub_v.get("display", format_value(e_val, e_unit))
-                                e_source = sub_v.get("source", f"extra:{cat}.{sub_k}")
-                                add_entry(
-                                    LedgerEntry(
-                                        id=e_id,
-                                        label=e_label,
-                                        value=e_val,
-                                        unit=e_unit,
-                                        period=e_period,
-                                        display=e_display,
-                                        source=e_source,
-                                        tags=e_tags,
+                                if sub_v["value"] is not None:
+                                    e_id = sub_k if f"FY{fy}" in sub_k else f"{sub_k}.FY{fy}"
+                                    e_val = float(sub_v["value"])
+                                    e_unit = sub_v.get("unit", "score")
+                                    e_label = sub_v.get("label", sub_k.replace("_", " ").capitalize())
+                                    e_tags = tuple(sub_v.get("tags", tuple(cat_tags)))
+                                    e_period = sub_v.get("period", f"FY{fy}")
+                                    e_display = sub_v.get("display", format_value(e_val, e_unit))
+                                    e_source = sub_v.get("source", f"extra:{cat}.{sub_k}")
+                                    add_entry(
+                                        LedgerEntry(
+                                            id=e_id,
+                                            label=e_label,
+                                            value=e_val,
+                                            unit=e_unit,
+                                            period=e_period,
+                                            display=e_display,
+                                            source=e_source,
+                                            tags=e_tags,
+                                        )
                                     )
-                                )
+                            elif hasattr(sub_v, "value") and not isinstance(sub_v, (int, float)):
+                                if getattr(sub_v, "value", None) is not None:
+                                    e_id = sub_k if f"FY{fy}" in sub_k else f"{sub_k}.FY{fy}"
+                                    e_val = float(sub_v.value)
+                                    if any(t in sub_k for t in ("altman", "z_score", "m_score", "score", "beneish")):
+                                        e_unit = "score"
+                                    elif any(t in sub_k for t in ("piotroski", "f_score", "count")):
+                                        e_unit = "count"
+                                    else:
+                                        e_unit = "score"
+                                    if "altman" in sub_k:
+                                        e_label = "Altman Z''-Score"
+                                    elif "piotroski" in sub_k:
+                                        e_label = "Piotroski F-Score"
+                                    elif "beneish" in sub_k:
+                                        e_label = "Beneish M-Score"
+                                    else:
+                                        e_label = sub_k.replace("_", " ").capitalize()
+                                    e_tags = tuple(cat_tags)
+                                    e_period = f"FY{fy}"
+                                    e_display = format_value(e_val, e_unit)
+                                    e_source = f"extra:{cat}.{sub_k}"
+                                    add_entry(
+                                        LedgerEntry(
+                                            id=e_id,
+                                            label=e_label,
+                                            value=e_val,
+                                            unit=e_unit,
+                                            period=e_period,
+                                            display=e_display,
+                                            source=e_source,
+                                            tags=e_tags,
+                                        )
+                                    )
                 elif isinstance(val, (int, float)):
                     e_id = key if f"FY{fy}" in key else f"{key}.FY{fy}"
                     add_entry(

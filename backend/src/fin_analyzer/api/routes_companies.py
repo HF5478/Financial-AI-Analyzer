@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 import httpx
 
 from fin_analyzer.analytics.ratios import compute_ratios
+from fin_analyzer.analytics.scores import compute_scores
 from fin_analyzer.api.schemas import (
     AnalysisResponse,
     CompanyFinancialsResponse,
@@ -193,7 +194,8 @@ def get_company_analysis(
     fy: int = Query(...),
     settings: Settings = Depends(get_settings),
 ) -> AnalysisResponse:
-    """Retrieve company analysis overview (placeholder for health scores, flags, peers)."""
+    """Retrieve company analysis overview with health scores, flags, and peer stats."""
+    cfg = _resolve_settings(settings)
     universe = get_universe()
     matches = [c for c in universe if c.ticker.upper() == ticker.strip().upper()]
     if not matches:
@@ -203,10 +205,19 @@ def get_company_analysis(
         )
     company = matches[0]
 
+    try:
+        cache = Cache(cfg.cache_db)
+        sec_client = SecClient(user_agent=cfg.sec_user_agent, cache=cache)
+        raw_facts = fetch_company_facts(sec_client, company.cik)
+        annual_facts = align_annual_facts(raw_facts)
+        scores = compute_scores(annual_facts, fy)
+    except Exception:
+        scores = compute_scores({}, fy)
+
     return AnalysisResponse(
         ticker=company.ticker,
         fy=fy,
-        scores={},
+        scores=scores,
         flags=[],
         peers={},
         tone=None,

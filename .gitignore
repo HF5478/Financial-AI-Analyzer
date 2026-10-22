@@ -7,6 +7,8 @@ __pycache__/
 data/
 
 node_modules/
+frontend/node_modules/
+frontend/node_modules
 dist/
 
 *.tsbuildinfo
