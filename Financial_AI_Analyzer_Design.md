@@ -454,10 +454,10 @@ financial-ai-analyzer/
 **Files:** Create `experiments/reference_set.csv` (columns: ticker, fy, item, value_usd, source_page_note), `experiments/check_reference.py`; Test `tests/test_check_reference.py`.
 **Produces:** `compare(reference: list[RefRow], facts_by_ticker: dict[str, AnnualFacts]) -> list[RefResult(row, pipeline_value, rel_error, match: bool)]` with match = relative error ≤ 0.5% (rounding in printed statements).
 
-- [ ] **Step 1: Failing test** — `test_compare_flags_mismatch_and_missing`.
-- [ ] **Step 2–4:** → FAIL; implement; → PASS.
-- [ ] **Step 5:** Fill the CSV by hand from the 10-K HTML income statement / balance sheet / cash-flow statement for ~20 companies (diverse SIC); run the script; write mismatches + causes into `experiments/results/E1.md`; fix mappings where a cause is a missing fallback (with a new Task 3 test).
-- [ ] **Step 6: Commit** `eval: reference-set data accuracy check`.
+- [x] **Step 1: Failing test** — `test_compare_flags_mismatch_and_missing`.
+- [x] **Step 2–4:** → FAIL; implement; → PASS.
+- [x] **Step 5:** Fill the CSV by hand from the 10-K HTML income statement / balance sheet / cash-flow statement for ~20 companies (diverse SIC); run the script; write mismatches + causes into `experiments/results/E1.md`; fix mappings where a cause is a missing fallback (with a new Task 3 test).
+- [x] **Step 6: Commit** `eval: reference-set data accuracy check`.
 
 ### Task 17 (Could): 10-K text, retrieval and citations (W10)
 
