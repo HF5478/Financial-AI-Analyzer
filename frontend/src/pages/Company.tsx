@@ -7,6 +7,7 @@ import KpiCards from '../components/KpiCards';
 import TrendChart from '../components/TrendChart';
 import RatioTable from '../components/RatioTable';
 import HealthScores from '../components/HealthScores';
+import PeerBenchmarking from '../components/PeerBenchmarking';
 import RedFlags from '../components/RedFlags';
 import ReportView from '../components/ReportView';
 
@@ -270,19 +271,15 @@ export const Company: React.FC<CompanyProps> = ({
             />
           )}
 
-          {/* TAB 4: Peers (Placeholder for Task 14) */}
+          {/* TAB 4: Peers */}
           {activeTab === 'peers' && (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
-              <Users className="w-12 h-12 text-indigo-400 mx-auto mb-3" />
-              <h3 className="text-lg font-semibold text-gray-900">Peer Benchmarking</h3>
-              <p className="text-sm text-gray-500 max-w-md mx-auto mt-2">
-                Cross-sectional percentile ranking and median comparisons across peer companies sharing SIC {sic || 'industry'}.
-              </p>
-              <div className="mt-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium">
-                <HelpCircle className="w-4 h-4" />
-                Integration scheduled for Task 14
-              </div>
-            </div>
+            <PeerBenchmarking
+              peers={analysis?.peers}
+              loading={analysisLoading}
+              error={analysisError}
+              fy={activeFy}
+              ticker={ticker}
+            />
           )}
 
           {/* TAB 5: Red Flags */}

@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 import httpx
 
 from fin_analyzer.analytics.flags import detect_flags
+from fin_analyzer.analytics.peers import PeerTable, peer_stats
 from fin_analyzer.analytics.ratios import compute_ratios
 from fin_analyzer.analytics.scores import compute_scores
 from fin_analyzer.api.schemas import (
@@ -206,6 +207,7 @@ def get_company_analysis(
         )
     company = matches[0]
 
+    peers_dict: dict[str, Any] = {}
     try:
         cache = Cache(cfg.cache_db)
         sec_client = SecClient(user_agent=cfg.sec_user_agent, cache=cache)
@@ -214,15 +216,29 @@ def get_company_analysis(
         computed_ratios = compute_ratios(annual_facts)
         scores = compute_scores(annual_facts, fy)
         flags = detect_flags(annual_facts, computed_ratios, scores, fy)
+
+        try:
+            table = PeerTable.load(cache)
+            if not table.get_ratios(company.ticker, fy) and fy in computed_ratios:
+                if company.ticker.upper() not in table.data:
+                    table.data[company.ticker.upper()] = {}
+                table.data[company.ticker.upper()][fy] = {
+                    k: rv.value for k, rv in computed_ratios[fy].items()
+                }
+            peers = peer_stats(company.ticker, fy, table, universe)
+            peers_dict = {k: v.to_dict() for k, v in peers.items()}
+        except Exception:
+            peers_dict = {}
     except Exception:
         scores = compute_scores({}, fy)
         flags = detect_flags({}, {}, scores, fy)
+        peers_dict = {}
 
     return AnalysisResponse(
         ticker=company.ticker,
         fy=fy,
         scores=scores,
         flags=[f.to_dict() for f in flags],
-        peers={},
+        peers=peers_dict,
         tone=None,
     )
