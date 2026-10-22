@@ -5,7 +5,6 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
-  HelpCircle,
   ShieldCheck,
   AlertCircle,
   RefreshCw,

@@ -4,11 +4,6 @@ import {
   Users,
   RefreshCw,
   AlertCircle,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  HelpCircle,
-  Filter,
   BarChart2,
 } from 'lucide-react';
 
