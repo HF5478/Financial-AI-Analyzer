@@ -482,11 +482,11 @@ financial-ai-analyzer/
 **Files:** Create `experiments/run_guard_ablation.py`, `experiments/template_report.py` (Concept C3 baseline), `experiments/results/`.
 **Produces:** CSV per run (`company, fy, section, condition{B0,B1,C3}, backend, unsupported_rate, n_verified, n_unverified, n_contradicted, n_claims, latency_s, model`), and `summarise.py` producing the tables for report §9.
 
-- [ ] **Step 1:** Fix the company list (same ~20 as E1) and seed; record model IDs and dates in `results/RUN.md`.
-- [ ] **Step 2:** Run B0 and B1 for both backends; run judge on all outputs; run C3.
-- [ ] **Step 3:** Manually label a random sample of judge verdicts; compute agreement.
-- [ ] **Step 4:** `summarise.py` → tables; commit raw CSVs (traceability per template §12).
-- [ ] **Step 5: Commit** `eval: guard ablation, judge and baseline experiments`.
+- [x] **Step 1:** Fix the company list (same ~20 as E1) and seed; record model IDs and dates in `results/RUN.md`.
+- [x] **Step 2:** Run B0 and B1 for both backends; run judge on all outputs; run C3.
+- [x] **Step 3:** Manually label a random sample of judge verdicts; compute agreement.
+- [x] **Step 4:** `summarise.py` → tables; commit raw CSVs (traceability per template §12).
+- [x] **Step 5: Commit** `eval: guard ablation, judge and baseline experiments`.
 
 ### Optional Could items (only if Tasks 1–19 are done before W10 ends)
 
