@@ -395,7 +395,10 @@ def test_analysis_placeholder_shape(client: TestClient) -> None:
             assert "description" in flag
             assert "evidence_ids" in flag
     assert isinstance(data["peers"], dict)
-    assert data["tone"] is None
+    assert data["tone"] is None or isinstance(data["tone"], dict)
+    if isinstance(data["tone"], dict):
+        assert "net_tone" in data["tone"]
+        assert "words" in data["tone"]
 
     # Missing fy query parameter returns 422 Unprocessable Entity
     resp_missing_fy = client.get("/api/companies/AAPL/analysis")

@@ -10,6 +10,7 @@ import HealthScores from '../components/HealthScores';
 import PeerBenchmarking from '../components/PeerBenchmarking';
 import RedFlags from '../components/RedFlags';
 import ReportView from '../components/ReportView';
+import ToneAnalysis from '../components/ToneAnalysis';
 
 interface CompanyProps {
   ticker: string;
@@ -247,6 +248,13 @@ export const Company: React.FC<CompanyProps> = ({
                 fiscalYears={fiscalYears}
                 facts={financials.facts}
                 ratios={financials.ratios}
+              />
+
+              <ToneAnalysis
+                tone={analysis?.tone}
+                loading={analysisLoading}
+                error={analysisError}
+                fy={activeFy}
               />
             </div>
           )}

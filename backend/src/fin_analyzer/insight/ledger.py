@@ -710,6 +710,54 @@ def build_ledger(
                 )
             )
 
+    def _add_tone(t_obj: Any) -> None:
+        net_tone = getattr(t_obj, "net_tone", None)
+        if net_tone is None and isinstance(t_obj, dict):
+            net_tone = t_obj.get("net_tone")
+        unc_share = getattr(t_obj, "uncertainty_share", None)
+        if unc_share is None and isinstance(t_obj, dict):
+            unc_share = t_obj.get("uncertainty_share")
+
+        if net_tone is not None:
+            try:
+                f_net = float(net_tone)
+                if not math.isnan(f_net):
+                    sign_str = f"+{f_net:.2f}" if f_net >= 0 else f"{f_net:.2f}"
+                    add_entry(
+                        LedgerEntry(
+                            id=f"net_tone.FY{fy}",
+                            label="Net tone",
+                            value=f_net,
+                            unit="score",
+                            period=f"FY{fy}",
+                            display=sign_str,
+                            source="sentiment:net_tone",
+                            tags=("sentiment", "tone", "overview"),
+                        )
+                    )
+            except (ValueError, TypeError):
+                pass
+
+        if unc_share is not None:
+            try:
+                f_unc = float(unc_share)
+                if not math.isnan(f_unc):
+                    unc_pct = f_unc * 100.0 if 0.0 <= f_unc <= 1.0 else f_unc
+                    add_entry(
+                        LedgerEntry(
+                            id=f"uncertainty_share.FY{fy}",
+                            label="Uncertainty share",
+                            value=unc_pct,
+                            unit="pct",
+                            period=f"FY{fy}",
+                            display=format_value(unc_pct, "pct"),
+                            source="sentiment:uncertainty_share",
+                            tags=("sentiment", "tone", "overview"),
+                        )
+                    )
+            except (ValueError, TypeError):
+                pass
+
     if extras:
         if isinstance(extras, (list, tuple, set)):
             for item in extras:
@@ -717,12 +765,18 @@ def build_ledger(
                     add_entry(item)
                 elif hasattr(item, "severity") and hasattr(item, "evidence_ids"):
                     _add_red_flag(item)
+                elif hasattr(item, "net_tone") or (isinstance(item, dict) and "net_tone" in item):
+                    _add_tone(item)
         elif isinstance(extras, dict):
             for key, val in extras.items():
-                if isinstance(val, LedgerEntry):
+                if key in ("tone", "sentiment"):
+                    _add_tone(val)
+                elif isinstance(val, LedgerEntry):
                     add_entry(val)
                 elif hasattr(val, "severity") and hasattr(val, "evidence_ids"):
                     _add_red_flag(val)
+                elif hasattr(val, "net_tone"):
+                    _add_tone(val)
                 elif isinstance(val, (list, tuple, set)):
                     for item in val:
                         if isinstance(item, LedgerEntry):
