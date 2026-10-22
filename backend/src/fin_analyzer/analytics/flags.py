@@ -11,6 +11,7 @@ Per Section 5.1 and Task 13 of Financial AI Analyzer Design Document:
   6. altman_distress: Altman Z'' score < 1.10 (or label == "distress").
   7. beneish_manipulation: Beneish M score > -1.78 (or label == "possible_manipulator").
   8. liabilities_outpace_assets: Liabilities YoY % > Assets YoY % (with Liabilities YoY > 0).
+  9. tone_gap: Management net tone > 0.0 while revenue YoY % < 0 and gross margin YoY < 0.
 - Safeguards: Missing or undefined data prevents flags from triggering without crashing.
 """
 
@@ -374,5 +375,46 @@ def detect_flags(
                     ],
                 )
             )
+
+    # -------------------------------------------------------------------------
+    # 9. Tone gap (Management tone divergence)
+    # Trigger: tone is provided, tone.net_tone > 0.0, revenue YoY % < 0, gross margin YoY < 0
+    # -------------------------------------------------------------------------
+    if tone is not None:
+        net_tone_val = getattr(tone, "net_tone", None)
+        if net_tone_val is None and isinstance(tone, dict):
+            net_tone_val = tone.get("net_tone")
+        if net_tone_val is not None:
+            try:
+                f_net_tone = float(net_tone_val)
+                if not math.isnan(f_net_tone) and f_net_tone > 0.0:
+                    rev_yoy = _fact_yoy_pct(facts, fy, "revenue")
+                    gm_fy = _extract_ratio(ratios, facts, fy, "gross_margin")
+                    gm_prev = _extract_ratio(ratios, facts, fy - 1, "gross_margin")
+                    if (
+                        rev_yoy is not None
+                        and rev_yoy < 0.0
+                        and gm_fy is not None
+                        and gm_prev is not None
+                        and gm_fy < gm_prev
+                    ):
+                        flags.append(
+                            RedFlag(
+                                id="tone_gap",
+                                severity="warning",
+                                title="Divergent Management Tone (Tone Gap)",
+                                description=(
+                                    f"Management tone is net positive ({f_net_tone:+.2f}) despite deteriorating operating fundamentals: "
+                                    f"revenue declined by {abs(rev_yoy):.1f}% YoY and gross margin contracted from {gm_prev:.1f}% to {gm_fy:.1f}% in FY{fy}. "
+                                    "Divergence between narrative tone and financial realities indicates narrative distortion or optimism bias."
+                                ),
+                                evidence_ids=[
+                                    f"net_tone.FY{fy}",
+                                    f"revenue.yoy_pct.FY{fy}",
+                                ],
+                            )
+                        )
+            except (ValueError, TypeError):
+                pass
 
     return flags

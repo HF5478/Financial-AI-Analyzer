@@ -65,13 +65,22 @@ export interface PeerStat {
   n: number;
 }
 
+export interface ToneResult {
+  positive: number;
+  negative: number;
+  uncertainty: number;
+  words: number;
+  net_tone: number | null;
+  uncertainty_share: number | null;
+}
+
 export interface AnalysisResponse {
   ticker: string;
   fy: number;
   scores: Record<string, ScoreResult>;
   flags: RedFlag[];
   peers: Record<string, PeerStat>;
-  tone: any | null;
+  tone: ToneResult | null;
 }
 
 export interface SectionItemResponse {
