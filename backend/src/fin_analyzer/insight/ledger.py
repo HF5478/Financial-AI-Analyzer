@@ -286,11 +286,13 @@ def build_ledger(
     """
     entries: list[LedgerEntry] = []
     seen_ids: set[str] = set()
+    entries_by_id: dict[str, LedgerEntry] = {}
 
     def add_entry(entry: LedgerEntry) -> None:
         if entry.id not in seen_ids:
             seen_ids.add(entry.id)
             entries.append(entry)
+            entries_by_id[entry.id] = entry
 
     # ------------------------------------------------------------------
     # 1. Annual facts (all available years, ordered chronologically)
@@ -573,19 +575,64 @@ def build_ledger(
     # ------------------------------------------------------------------
     # 4. Extras (health scores, peer stats, red flags)
     # ------------------------------------------------------------------
+    def _add_red_flag(flag: Any) -> None:
+        flag_id = getattr(flag, "id", "unknown_flag")
+        e_id = flag_id if f"FY{fy}" in flag_id else f"{flag_id}.FY{fy}"
+        label = getattr(flag, "title", flag_id.replace("_", " ").capitalize())
+        flag_entry = LedgerEntry(
+            id=e_id,
+            label=label,
+            value=1.0,
+            unit="count",
+            period=f"FY{fy}",
+            display=format_value(1.0, "count"),
+            source=f"flag:{flag_id}",
+            tags=("red_flags", "flags"),
+        )
+        add_entry(flag_entry)
+
+        # Tag evidence entries with red_flags/flags so red_flags report slice includes them
+        ev_ids = getattr(flag, "evidence_ids", []) or []
+        for ev_id in ev_ids:
+            if ev_id in entries_by_id:
+                old_e = entries_by_id[ev_id]
+                if not ({"red_flags", "flags"} <= set(old_e.tags)):
+                    new_tags = tuple(sorted(set(old_e.tags) | {"red_flags", "flags"}))
+                    new_entry = LedgerEntry(
+                        id=old_e.id,
+                        label=old_e.label,
+                        value=old_e.value,
+                        unit=old_e.unit,
+                        period=old_e.period,
+                        display=old_e.display,
+                        source=old_e.source,
+                        tags=new_tags,
+                    )
+                    entries_by_id[ev_id] = new_entry
+                    for idx, ent in enumerate(entries):
+                        if ent.id == ev_id:
+                            entries[idx] = new_entry
+                            break
+
     if extras:
         if isinstance(extras, (list, tuple, set)):
             for item in extras:
                 if isinstance(item, LedgerEntry):
                     add_entry(item)
+                elif hasattr(item, "severity") and hasattr(item, "evidence_ids"):
+                    _add_red_flag(item)
         elif isinstance(extras, dict):
             for key, val in extras.items():
                 if isinstance(val, LedgerEntry):
                     add_entry(val)
+                elif hasattr(val, "severity") and hasattr(val, "evidence_ids"):
+                    _add_red_flag(val)
                 elif isinstance(val, (list, tuple, set)):
                     for item in val:
                         if isinstance(item, LedgerEntry):
                             add_entry(item)
+                        elif hasattr(item, "severity") and hasattr(item, "evidence_ids"):
+                            _add_red_flag(item)
                 elif isinstance(val, dict):
                     if "value" in val:
                         e_id = key if f"FY{fy}" in key else f"{key}.FY{fy}"
@@ -621,6 +668,8 @@ def build_ledger(
                         for sub_k, sub_v in val.items():
                             if isinstance(sub_v, LedgerEntry):
                                 add_entry(sub_v)
+                            elif hasattr(sub_v, "severity") and hasattr(sub_v, "evidence_ids"):
+                                _add_red_flag(sub_v)
                             elif isinstance(sub_v, (int, float)):
                                 e_id = sub_k if f"FY{fy}" in sub_k else f"{sub_k}.FY{fy}"
                                 if any(t in sub_k for t in ("altman", "z_score", "m_score", "score")):

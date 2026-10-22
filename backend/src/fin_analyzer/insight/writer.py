@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 from typing import Any, Literal
 
+from fin_analyzer.analytics.flags import detect_flags
 from fin_analyzer.analytics.ratios import RatioValue, compute_ratios
 from fin_analyzer.analytics.scores import compute_scores
 from fin_analyzer.config import Settings, get_settings
@@ -209,7 +210,8 @@ def generate_section(
             ratios = compute_ratios(facts)
 
         scores = compute_scores(facts, fy)
-        ledger = build_ledger(company, facts, ratios, fy, extras={"scores": scores})
+        flags = detect_flags(facts, ratios, scores, fy)
+        ledger = build_ledger(company, facts, ratios, fy, extras={"scores": scores, "red_flags": flags})
 
     # 4. Slice ledger for section tags and fiscal year
     entries = ledger.slice(section.tags, fy)

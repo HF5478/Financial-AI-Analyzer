@@ -7,6 +7,7 @@ import KpiCards from '../components/KpiCards';
 import TrendChart from '../components/TrendChart';
 import RatioTable from '../components/RatioTable';
 import HealthScores from '../components/HealthScores';
+import RedFlags from '../components/RedFlags';
 import ReportView from '../components/ReportView';
 
 interface CompanyProps {
@@ -284,19 +285,14 @@ export const Company: React.FC<CompanyProps> = ({
             </div>
           )}
 
-          {/* TAB 5: Red Flags (Placeholder for Task 13) */}
+          {/* TAB 5: Red Flags */}
           {activeTab === 'flags' && (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center">
-              <AlertCircle className="w-12 h-12 text-indigo-400 mx-auto mb-3" />
-              <h3 className="text-lg font-semibold text-gray-900">Red Flags & Forensics</h3>
-              <p className="text-sm text-gray-500 max-w-md mx-auto mt-2">
-                Automated detection of accounting anomalies, receivables outstripping revenue, inventory buildup, and divergence between net income and cash flow.
-              </p>
-              <div className="mt-6 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-medium">
-                <HelpCircle className="w-4 h-4" />
-                Integration scheduled for Task 13
-              </div>
-            </div>
+            <RedFlags
+              flags={analysis?.flags}
+              loading={analysisLoading}
+              error={analysisError}
+              fy={activeFy}
+            />
           )}
 
           {/* TAB 6: AI Report */}
