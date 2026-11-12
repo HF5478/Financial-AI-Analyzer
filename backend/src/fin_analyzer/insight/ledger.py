@@ -19,7 +19,7 @@ from fin_analyzer.analytics.peers import PeerStat
 from fin_analyzer.analytics.ratios import RATIO_DEFS, RatioValue
 from fin_analyzer.analytics.trends import yoy
 from fin_analyzer.edgar.facts import AnnualFacts
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 
 # Unicode minus sign
 MINUS = "\u2212"

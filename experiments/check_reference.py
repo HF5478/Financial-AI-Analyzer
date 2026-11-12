@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from fin_analyzer.edgar.facts import AnnualFacts, align_annual_facts
-from fin_analyzer.edgar.universe import load_universe
+from fin_analyzer.edgar.coverage_list import load_coverage_list
 from fin_analyzer.storage.cache import Cache
 
 logger = logging.getLogger(__name__)
@@ -409,18 +409,18 @@ build_e1_report = format_e1_report
 write_e1_report = format_e1_report
 
 
-def _find_universe_file() -> Path:
-    """Locate universe.csv across possible project directory roots."""
+def _find_coverage_list_file() -> Path:
+    """Locate coverage_list.csv across possible project directory roots."""
     candidates = [
-        Path("resources/universe.csv"),
-        Path("backend/resources/universe.csv"),
-        Path(__file__).resolve().parent.parent / "backend" / "resources" / "universe.csv",
-        Path(__file__).resolve().parent.parent / "resources" / "universe.csv",
+        Path("resources/coverage_list.csv"),
+        Path("backend/resources/coverage_list.csv"),
+        Path(__file__).resolve().parent.parent / "backend" / "resources" / "coverage_list.csv",
+        Path(__file__).resolve().parent.parent / "resources" / "coverage_list.csv",
     ]
     for c in candidates:
         if c.is_file():
             return c
-    raise FileNotFoundError("Could not find universe.csv in project paths")
+    raise FileNotFoundError("Could not find coverage_list.csv in project paths")
 
 
 def _find_cache_db() -> Path:
@@ -473,9 +473,9 @@ def run_accuracy_check(
     rows = load_reference_set(ref_file)
     unique_tickers = sorted({r.ticker for r in rows})
 
-    # Resolve universe for CIK mappings
-    universe_path = _find_universe_file()
-    universe = {c.ticker.upper(): c for c in load_universe(universe_path)}
+    # Resolve coverage_list for CIK mappings
+    coverage_list_path = _find_coverage_list_file()
+    coverage_list = {c.ticker.upper(): c for c in load_coverage_list(coverage_list_path)}
 
     # Open Cache
     db_path = Path(cache_db) if cache_db else _find_cache_db()
@@ -485,7 +485,7 @@ def run_accuracy_check(
 
     try:
         for ticker in unique_tickers:
-            company = universe.get(ticker)
+            company = coverage_list.get(ticker)
             raw_data = None
 
             # 1. Try Cache lookup

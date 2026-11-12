@@ -10,7 +10,7 @@ from fin_analyzer.analytics.peers import (
     peer_stats,
     percentile_rank,
 )
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.storage.cache import Cache
 
 
@@ -49,8 +49,8 @@ def test_peer_group_two_digit_sic() -> None:
         make_company("GOOGL", 7370),
     ]
 
-    universe = [target] + peers_same_2digit + other_1digit + other_industry
-    matched = peer_group(target, universe, min_peers=5)
+    coverage_list = [target] + peers_same_2digit + other_1digit + other_industry
+    matched = peer_group(target, coverage_list, min_peers=5)
 
     assert len(matched) == 6  # target + 5 peers
     for c in matched:
@@ -75,8 +75,8 @@ def test_peer_group_widens_to_one_digit() -> None:
         make_company("WMT", 5331),
     ]
 
-    universe = [target] + sparse_2digit + wider_1digit + different_1digit
-    matched = peer_group(target, universe, min_peers=5)
+    coverage_list = [target] + sparse_2digit + wider_1digit + different_1digit
+    matched = peer_group(target, coverage_list, min_peers=5)
 
     # 35xx has only 2 (< 5), so widens to 3xxx (target + HPQ + INTC + TXN + BA + CAT = 6)
     assert len(matched) == 6
@@ -100,10 +100,10 @@ def test_peer_group_fallback_to_all_non_financial() -> None:
         make_company("BAC", 6021),
     ]
 
-    universe = [target] + sparse_1digit + tech + financial_bank
-    matched = peer_group(target, universe, min_peers=5)
+    coverage_list = [target] + sparse_1digit + tech + financial_bank
+    matched = peer_group(target, coverage_list, min_peers=5)
 
-    # Fallback to all non-financial companies in universe (target + CVX + AAPL + MSFT = 4)
+    # Fallback to all non-financial companies in coverage_list (target + CVX + AAPL + MSFT = 4)
     assert len(matched) == 4
     tickers = {c.ticker for c in matched}
     assert tickers == {"XOM", "CVX", "AAPL", "MSFT"}
@@ -155,7 +155,7 @@ def test_missing_peer_values_excluded_from_n() -> None:
         make_company("P3", 3571),
         make_company("P4", 3571),
     ]
-    universe = [target] + peers
+    coverage_list = [target] + peers
 
     table_data = {
         "TGT": {2024: {"gross_margin": 0.40}},
@@ -166,7 +166,7 @@ def test_missing_peer_values_excluded_from_n() -> None:
     }
     table = PeerTable(table_data)
 
-    stats = peer_stats("TGT", 2024, table, universe)
+    stats = peer_stats("TGT", 2024, table, coverage_list)
     gm_stat = stats["gross_margin"]
 
     # Cohort should only count TGT (0.40), P1 (0.30), P2 (0.50) -> n = 3
@@ -186,7 +186,7 @@ def test_peer_stats_calculation() -> None:
     target = make_company("ALPHA", 3571)
     p1 = make_company("BETA", 3571)
     p2 = make_company("GAMMA", 3571)
-    universe = [target, p1, p2]
+    coverage_list = [target, p1, p2]
 
     table_data = {
         "ALPHA": {2024: {"gross_margin": 0.45, "net_margin": 0.15, "current_ratio": 1.8}},
@@ -195,7 +195,7 @@ def test_peer_stats_calculation() -> None:
     }
     table = PeerTable(table_data)
 
-    stats = peer_stats("ALPHA", 2024, table, universe)
+    stats = peer_stats("ALPHA", 2024, table, coverage_list)
 
     assert "gross_margin" in stats
     gm = stats["gross_margin"]
@@ -215,7 +215,7 @@ def test_peer_stats_calculation() -> None:
 
     # Test target missing a ratio:
     table_data["ALPHA"][2024]["current_ratio"] = None
-    stats2 = peer_stats("ALPHA", 2024, PeerTable(table_data), universe)
+    stats2 = peer_stats("ALPHA", 2024, PeerTable(table_data), coverage_list)
     cr = stats2["current_ratio"]
     assert cr.value is None
     assert cr.peer_median == 1.8  # median of [1.2, 2.4] is (1.2+2.4)/2 = 1.8
@@ -332,8 +332,8 @@ def test_build_peer_table_cli(tmp_path: Path) -> None:
     """Verify scripts/build_peer_table.py CLI execution."""
     from scripts.build_peer_table import main
 
-    universe_csv = tmp_path / "test_universe.csv"
-    universe_csv.write_text(
+    coverage_list_csv = tmp_path / "test_coverage_list.csv"
+    coverage_list_csv.write_text(
         "ticker,cik,name,sic,sic_description\n"
         "AAPL,320193,Apple Inc.,3571,Electronic Computers\n",
         encoding="utf-8",
@@ -341,7 +341,7 @@ def test_build_peer_table_cli(tmp_path: Path) -> None:
     cache_db = tmp_path / "cli_cache.sqlite"
 
     exit_code = main([
-        "--universe", str(universe_csv),
+        "--coverage_list", str(coverage_list_csv),
         "--cache-db", str(cache_db),
         "--limit", "1",
     ])

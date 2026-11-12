@@ -31,7 +31,7 @@ from fin_analyzer.edgar.facts import (
 )
 from fin_analyzer.edgar.filing_text import get_10k_sections
 from fin_analyzer.edgar.http import SecClient
-from fin_analyzer.edgar.universe import Company, find_company, load_universe
+from fin_analyzer.edgar.coverage_list import Company, find_company, load_coverage_list
 from fin_analyzer.insight.guard import CheckedMention, GuardResult, verify_numbers
 from fin_analyzer.insight.judge import (
     JudgeFailed,
@@ -82,12 +82,12 @@ class SectionReport:
         return self.guard.unsupported_rate
 
 
-def _find_universe_path() -> Path:
-    """Resolve path to resources/universe.csv."""
+def _find_coverage_list_path() -> Path:
+    """Resolve path to resources/coverage_list.csv."""
     candidates = [
-        Path(__file__).resolve().parents[3] / "resources" / "universe.csv",
-        Path("resources/universe.csv"),
-        Path("backend/resources/universe.csv"),
+        Path(__file__).resolve().parents[3] / "resources" / "coverage_list.csv",
+        Path("resources/coverage_list.csv"),
+        Path("backend/resources/coverage_list.csv"),
     ]
     for p in candidates:
         if p.is_file():
@@ -119,11 +119,11 @@ def generate_section(
 
     # 2. Resolve company
     if company is None:
-        universe_path = _find_universe_path()
-        universe = load_universe(universe_path)
-        candidates = find_company(ticker, universe)
+        coverage_list_path = _find_coverage_list_path()
+        coverage_list = load_coverage_list(coverage_list_path)
+        candidates = find_company(ticker, coverage_list)
         if not candidates:
-            raise ValueError(f"Company with ticker {ticker!r} not found in universe")
+            raise ValueError(f"Company with ticker {ticker!r} not found in coverage_list")
         exact = [c for c in candidates if c.ticker.upper() == ticker.upper()]
         company = exact[0] if exact else candidates[0]
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from fin_analyzer.api.routes_companies import get_universe
+from fin_analyzer.api.routes_companies import get_coverage_list
 from fin_analyzer.api.schemas import (
     ExcerptResponse,
     GenerateReportRequest,
@@ -60,8 +60,8 @@ def generate_company_report_section(
         )
 
     # 2. Case-insensitive ticker lookup
-    universe = get_universe()
-    matches = [c for c in universe if c.ticker.upper() == ticker.strip().upper()]
+    coverage_list = get_coverage_list()
+    matches = [c for c in coverage_list if c.ticker.upper() == ticker.strip().upper()]
     if not matches:
         raise HTTPException(
             status_code=404,

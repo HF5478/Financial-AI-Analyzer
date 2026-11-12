@@ -19,7 +19,7 @@ class HealthResponse(BaseModel):
 
 
 class CompanyResponse(BaseModel):
-    """Company universe search result item."""
+    """Company coverage_list search result item."""
 
     ticker: str
     name: str
@@ -126,3 +126,30 @@ class SectionReportResponse(BaseModel):
     latency_s: float
     judged: bool
     excerpts: list[ExcerptResponse] | None = None
+
+
+class ChatTurn(BaseModel):
+    """One prior chat turn."""
+
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatRequest(BaseModel):
+    """Payload for grounded chat Q&A."""
+
+    question: str = Field(min_length=1, max_length=1000)
+    fy: int
+    backend: Literal["local", "openrouter"] = "local"
+    history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+
+
+class ChatResponse(BaseModel):
+    """Verified chat answer."""
+
+    answer: str
+    mentions: list[MentionResponse]
+    unsupported_rate: float | None
+    model: str
+    latency_s: float
+    cited_ids: list[str] = Field(default_factory=list)

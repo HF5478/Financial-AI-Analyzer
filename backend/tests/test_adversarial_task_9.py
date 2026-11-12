@@ -47,7 +47,7 @@ from fin_analyzer.api.schemas import (
 )
 from fin_analyzer.config import Settings
 from fin_analyzer.edgar.facts import FactValue, align_annual_facts
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.guard import CheckedMention, GuardResult, NumberMention
 from fin_analyzer.insight.llm import BackendUnavailable
 from fin_analyzer.insight.sections import SECTIONS, SECTIONS_BY_ID
@@ -260,7 +260,7 @@ class TestHealthAdversarial:
 
 
 class TestCompaniesSearchAdversarial:
-    """Adversarial and fuzzing tests for company universe search endpoint."""
+    """Adversarial and fuzzing tests for company coverage_list search endpoint."""
 
     @pytest.mark.parametrize(
         "empty_query",
@@ -488,7 +488,7 @@ class TestFinancialsAdversarial:
     def test_financials_nonexistent_ticker_404(
         self, client: TestClient, bad_ticker: str
     ) -> None:
-        """Verify 404 response for tickers not in the universe."""
+        """Verify 404 response for tickers not in the coverage_list."""
         resp = client.get(f"/api/companies/{bad_ticker}/financials")
         assert resp.status_code == 404
         assert "not found" in resp.json()["detail"].lower()
@@ -748,7 +748,7 @@ class TestReportGenerationAdversarial:
     def test_post_report_unknown_ticker_returns_404(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """Verify 404 when ticker is not in company universe."""
+        """Verify 404 when ticker is not in company coverage_list."""
         resp = client.post(
             "/api/companies/UNKNOWN_TICKER_999/report/profitability",
             json={"fy": 2024, "backend": "local"},

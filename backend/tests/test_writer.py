@@ -14,7 +14,7 @@ import pytest
 from fin_analyzer.analytics.ratios import RatioValue
 from fin_analyzer.config import Settings
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.guard import GuardResult, verify_numbers
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry
 from fin_analyzer.insight.llm import LLMResult
@@ -454,9 +454,9 @@ def test_generate_section_with_judge_false_ignores_judge_client(
 
 def test_generate_section_dependency_resolution(tmp_path: Path):
     """Verify generate_section resolves company, facts, ratios, and ledger when not injected."""
-    # Write a temporary universe CSV
-    universe_csv = tmp_path / "universe.csv"
-    universe_csv.write_text(
+    # Write a temporary coverage_list CSV
+    coverage_list_csv = tmp_path / "coverage_list.csv"
+    coverage_list_csv.write_text(
         "ticker,cik,name,sic,sic_description\n"
         "AAPL,320193,Apple Inc.,3571,Electronic Computers\n",
         encoding="utf-8",

@@ -229,7 +229,7 @@ class TestFetchCompanyFacts:
         [
             (320193, "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"),
             (1, "https://data.sec.gov/api/xbrl/companyfacts/CIK0000000001.json"),
-            (789019, "https://data.sec.gov/api/xbrl/companyfacts/CIK000789019.json"),
+            (789019, "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json"),
             (1234567890, "https://data.sec.gov/api/xbrl/companyfacts/CIK1234567890.json"),
         ],
     )

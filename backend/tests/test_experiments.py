@@ -33,7 +33,7 @@ from fin_analyzer.analytics.peers import PeerStat
 from fin_analyzer.analytics.ratios import RatioValue, compute_ratios
 from fin_analyzer.analytics.scores import ScoreResult, compute_scores
 from fin_analyzer.edgar.facts import FactValue
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.guard import verify_numbers
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry, build_ledger, format_value
 from fin_analyzer.insight.sections import SECTIONS, get_section

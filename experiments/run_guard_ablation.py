@@ -43,7 +43,7 @@ from fin_analyzer.analytics.ratios import RatioValue, compute_ratios
 from fin_analyzer.analytics.scores import compute_scores
 from fin_analyzer.config import get_settings
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue, align_annual_facts
-from fin_analyzer.edgar.universe import Company, load_universe
+from fin_analyzer.edgar.coverage_list import Company, load_coverage_list
 from fin_analyzer.insight.guard import verify_numbers
 from fin_analyzer.insight.judge import JudgeVerdict, judge_section
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry, build_ledger
@@ -155,12 +155,12 @@ def load_facts_from_reference(reference_csv: Path | str) -> dict[str, dict[str, 
 def build_company_data(
     ticker: str,
     fy: int,
-    universe_map: dict[str, Company],
+    coverage_list_map: dict[str, Company],
     ref_facts_map: dict[str, dict[str, float]],
     cache: Cache | None = None,
 ) -> tuple[Company, AnnualFacts, dict[int, dict[str, RatioValue]], Ledger]:
     """Assemble company metadata, annual facts, ratios, and full fact ledger."""
-    company = universe_map.get(
+    company = coverage_list_map.get(
         ticker.upper(),
         Company(
             ticker=ticker.upper(),
@@ -439,12 +439,12 @@ def run_ablation(
         comp_set = {c.strip().upper() for c in companies}
         ref_pairs = [p for p in ref_pairs if p[0] in comp_set]
 
-    # Universe map
-    universe_path = _find_file("backend/resources/universe.csv")
-    if not universe_path.is_file():
-        universe_path = _find_file("resources/universe.csv")
-    universe_list = load_universe(universe_path) if universe_path.is_file() else []
-    universe_map = {c.ticker.upper(): c for c in universe_list}
+    # CoverageList map
+    coverage_list_path = _find_file("backend/resources/coverage_list.csv")
+    if not coverage_list_path.is_file():
+        coverage_list_path = _find_file("resources/coverage_list.csv")
+    coverage_list_list = load_coverage_list(coverage_list_path) if coverage_list_path.is_file() else []
+    coverage_list_map = {c.ticker.upper(): c for c in coverage_list_list}
 
     # Cache
     settings = get_settings()
@@ -470,7 +470,7 @@ def run_ablation(
             company, facts, ratios, ledger = build_company_data(
                 ticker=ticker,
                 fy=fy,
-                universe_map=universe_map,
+                coverage_list_map=coverage_list_map,
                 ref_facts_map=ref_facts,
                 cache=cache,
             )

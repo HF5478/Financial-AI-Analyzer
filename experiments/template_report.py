@@ -27,7 +27,7 @@ from fin_analyzer.analytics.flags import RedFlag
 from fin_analyzer.analytics.ratios import RatioValue
 from fin_analyzer.analytics.scores import ScoreResult
 from fin_analyzer.edgar.facts import AnnualFacts
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry
 from fin_analyzer.insight.sections import Section
 

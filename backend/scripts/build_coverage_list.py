@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the non-financial company universe from an S&P 500 snapshot and SEC EDGAR data."""
+"""Build the non-financial company coverage_list from an S&P 500 snapshot and SEC EDGAR data."""
 
 import argparse
 import csv
@@ -10,14 +10,14 @@ from typing import Any
 
 from fin_analyzer.config import get_settings
 from fin_analyzer.edgar.http import SecClient
-from fin_analyzer.edgar.universe import is_financial
+from fin_analyzer.edgar.coverage_list import is_financial
 from fin_analyzer.storage.cache import Cache
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_RESOURCES_DIR = Path(__file__).resolve().parent.parent / "resources"
-DEFAULT_INPUT_PATH = DEFAULT_RESOURCES_DIR / "sp500_snapshot_2026-10.csv"
-DEFAULT_OUTPUT_PATH = DEFAULT_RESOURCES_DIR / "universe.csv"
+DEFAULT_INPUT_PATH = DEFAULT_RESOURCES_DIR / "sp500_snapshot_2026-11.csv"
+DEFAULT_OUTPUT_PATH = DEFAULT_RESOURCES_DIR / "coverage_list.csv"
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSION_URL_TEMPLATE = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
@@ -63,14 +63,14 @@ def load_snapshot_companies(snapshot_path: Path | str) -> list[tuple[str, str]]:
     return companies
 
 
-def build_universe(
+def build_coverage_list(
     snapshot_path: Path | str = DEFAULT_INPUT_PATH,
     output_path: Path | str = DEFAULT_OUTPUT_PATH,
     client: SecClient | None = None,
     limit: int | None = None,
     dry_run: bool = False,
 ) -> list[dict[str, Any]]:
-    """Fetch SEC metadata for snapshot companies, filter financials, and write universe CSV."""
+    """Fetch SEC metadata for snapshot companies, filter financials, and write coverage_list CSV."""
     snapshot_companies = load_snapshot_companies(snapshot_path)
     if limit is not None and limit > 0:
         snapshot_companies = snapshot_companies[:limit]
@@ -84,7 +84,7 @@ def build_universe(
 
     try:
         ticker_to_cik = fetch_ticker_to_cik(client)
-        universe_records: list[dict[str, Any]] = []
+        coverage_list_records: list[dict[str, Any]] = []
         excluded_financials: list[str] = []
         not_found_tickers: list[str] = []
 
@@ -120,7 +120,7 @@ def build_universe(
                 excluded_financials.append(ticker)
                 continue
 
-            universe_records.append(
+            coverage_list_records.append(
                 {
                     "ticker": ticker,
                     "cik": cik,
@@ -133,7 +133,7 @@ def build_universe(
         logger.info(
             "Processed %d companies: %d included, %d financial excluded, %d not found",
             len(snapshot_companies),
-            len(universe_records),
+            len(coverage_list_records),
             len(excluded_financials),
             len(not_found_tickers),
         )
@@ -147,11 +147,11 @@ def build_universe(
                     fieldnames=["ticker", "cik", "name", "sic", "sic_description"],
                 )
                 writer.writeheader()
-                for record in universe_records:
+                for record in coverage_list_records:
                     writer.writerow(record)
-            logger.info("Saved universe CSV to %s (%d companies)", out, len(universe_records))
+            logger.info("Saved coverage_list CSV to %s (%d companies)", out, len(coverage_list_records))
 
-        return universe_records
+        return coverage_list_records
 
     finally:
         if should_close_client:
@@ -159,7 +159,7 @@ def build_universe(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build S&P 500 non-financial company universe from SEC data.")
+    parser = argparse.ArgumentParser(description="Build S&P 500 non-financial company coverage_list from SEC data.")
     parser.add_argument(
         "--input",
         type=Path,
@@ -170,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT_PATH,
-        help=f"Path to output universe CSV (default: {DEFAULT_OUTPUT_PATH})",
+        help=f"Path to output coverage_list CSV (default: {DEFAULT_OUTPUT_PATH})",
     )
     parser.add_argument(
         "--limit",
@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Process data without writing output universe CSV",
+        help="Process data without writing output coverage_list CSV",
     )
     parser.add_argument(
         "-v",
@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=log_level, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
     try:
-        build_universe(
+        build_coverage_list(
             snapshot_path=args.input,
             output_path=args.output,
             limit=args.limit,
@@ -203,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
     except Exception as e:
-        logger.exception("Failed to build universe: %s", e)
+        logger.exception("Failed to build coverage_list: %s", e)
         return 1
 
 

@@ -53,7 +53,7 @@ from typing import Any, Sequence
 import pytest
 
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue, align_annual_facts
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.guard import GuardResult, verify_numbers
 from fin_analyzer.insight.judge import JudgeFailed, JudgeVerdict
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry, build_ledger

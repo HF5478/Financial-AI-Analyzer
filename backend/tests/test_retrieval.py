@@ -123,7 +123,7 @@ def test_excerpt_ids_stable():
         assert e1.to_dict() == e2.to_dict()
 
 
-def test_get_10k_sections_cache(tmp_path: Path):
+def test_get_10k_sections_cache(tmp_path: Path, monkeypatch):
     """Verify get_10k_sections caches sections in SQLite Cache under filing_text_{ticker}_{fy}."""
     db_path = tmp_path / "test_filing_cache.db"
     cache = Cache(db_path)
@@ -135,7 +135,11 @@ def test_get_10k_sections_cache(tmp_path: Path):
     # Cache should be empty initially
     assert cache.get(expected_key) is None
 
-    # First call: fetches/generates and caches
+    # First call: fetches (mocked) and caches
+    from fin_analyzer.edgar import filing_text as ft
+
+    fake = ft.FilingText({"1A": "R " * 100, "7": "M " * 100}, True)
+    monkeypatch.setattr(ft, "_fetch_sections", lambda *a, **k: fake)
     sections = get_10k_sections(ticker, fy, cache=cache)
     assert "1A" in sections
     assert "7" in sections
@@ -167,11 +171,17 @@ def test_chunk_empty_and_whitespace():
     assert chunk("   \n\n   \n\t  ", item="7") == []
 
 
-def test_generate_section_auto_retrieves_risks_excerpts(tmp_path: Path):
+def test_generate_section_auto_retrieves_risks_excerpts(tmp_path: Path, monkeypatch):
     """Verify generate_section auto-retrieves 10-K excerpts for risks section."""
     from fin_analyzer.config import Settings
     from fin_analyzer.insight.llm import LLMResult
+    from fin_analyzer.insight import writer as writer_mod
     from fin_analyzer.insight.writer import generate_section
+
+    risk_text = "\n\n".join(
+        f"Supply chain dependencies and macroeconomic volatility risk factor paragraph {i} for the company." for i in range(6)
+    )
+    monkeypatch.setattr(writer_mod, "get_10k_sections", lambda *a, **k: {"1A": risk_text, "7": ""})
 
     class MockWriterClient:
         def complete(self, messages: list[dict[str, str]], **kwargs) -> LLMResult:

@@ -27,20 +27,20 @@ from fin_analyzer.config import Settings, get_settings
 from fin_analyzer.edgar.facts import align_annual_facts, fetch_company_facts
 from fin_analyzer.edgar.filing_text import get_10k_sections
 from fin_analyzer.edgar.http import SecClient
-from fin_analyzer.edgar.universe import Company, find_company, load_universe
+from fin_analyzer.edgar.coverage_list import Company, find_company, load_coverage_list
 from fin_analyzer.insight.llm import get_writer, ping
 from fin_analyzer.storage.cache import Cache
 
 router = APIRouter(prefix="/api", tags=["companies"])
 
 
-def get_universe_path() -> Path:
-    """Resolve the path to universe.csv."""
+def get_coverage_list_path() -> Path:
+    """Resolve the path to coverage_list.csv."""
     candidates = [
-        Path(__file__).resolve().parents[3] / "resources" / "universe.csv",
-        Path(__file__).resolve().parents[2] / "resources" / "universe.csv",
-        Path("resources/universe.csv"),
-        Path("backend/resources/universe.csv"),
+        Path(__file__).resolve().parents[3] / "resources" / "coverage_list.csv",
+        Path(__file__).resolve().parents[2] / "resources" / "coverage_list.csv",
+        Path("resources/coverage_list.csv"),
+        Path("backend/resources/coverage_list.csv"),
     ]
     for p in candidates:
         if p.is_file():
@@ -48,10 +48,10 @@ def get_universe_path() -> Path:
     return candidates[0]
 
 
-def get_universe() -> list[Company]:
-    """Load tracked universe companies from universe.csv."""
-    path = get_universe_path()
-    return load_universe(path)
+def get_coverage_list() -> list[Company]:
+    """Load tracked coverage_list companies from coverage_list.csv."""
+    path = get_coverage_list_path()
+    return load_coverage_list(path)
 
 
 def check_sec_reachable(settings: Settings) -> bool:
@@ -109,12 +109,12 @@ def search_companies(
     query: str = Query(default="", alias="query"),
     settings: Settings = Depends(get_settings),
 ) -> list[CompanyResponse]:
-    """Search tracked universe companies by ticker prefix or name substring."""
+    """Search tracked coverage_list companies by ticker prefix or name substring."""
     if not query or not query.strip():
         return []
 
-    universe = get_universe()
-    matches = find_company(query, universe)
+    coverage_list = get_coverage_list()
+    matches = find_company(query, coverage_list)
     return [
         CompanyResponse(
             ticker=c.ticker,
@@ -134,8 +134,8 @@ def get_company_financials(
 ) -> CompanyFinancialsResponse:
     """Retrieve aligned XBRL facts and deterministic ratios per fiscal year."""
     cfg = _resolve_settings(settings)
-    universe = get_universe()
-    matches = [c for c in universe if c.ticker.upper() == ticker.strip().upper()]
+    coverage_list = get_coverage_list()
+    matches = [c for c in coverage_list if c.ticker.upper() == ticker.strip().upper()]
     if not matches:
         raise HTTPException(
             status_code=404,
@@ -200,8 +200,8 @@ def get_company_analysis(
 ) -> AnalysisResponse:
     """Retrieve company analysis overview with health scores, flags, and peer stats."""
     cfg = _resolve_settings(settings)
-    universe = get_universe()
-    matches = [c for c in universe if c.ticker.upper() == ticker.strip().upper()]
+    coverage_list = get_coverage_list()
+    matches = [c for c in coverage_list if c.ticker.upper() == ticker.strip().upper()]
     if not matches:
         raise HTTPException(
             status_code=404,
@@ -224,9 +224,10 @@ def get_company_analysis(
         try:
             sections = get_10k_sections(company.ticker, fy, cache=cache)
             sec_text = " ".join(v for v in sections.values() if v) if sections else ""
-            lm_dict = load_lm_dictionary()
-            tone_res = tone(sec_text, lm_dict)
-            tone_dict = tone_res.to_dict()
+            if sec_text.strip():  # empty => filing text unavailable; no tone, no fabricated flag
+                lm_dict = load_lm_dictionary()
+                tone_res = tone(sec_text, lm_dict)
+                tone_dict = tone_res.to_dict()
         except Exception:
             tone_res = None
             tone_dict = None
@@ -241,7 +242,7 @@ def get_company_analysis(
                 table.data[company.ticker.upper()][fy] = {
                     k: rv.value for k, rv in computed_ratios[fy].items()
                 }
-            peers = peer_stats(company.ticker, fy, table, universe)
+            peers = peer_stats(company.ticker, fy, table, coverage_list)
             peers_dict = {k: v.to_dict() for k, v in peers.items()}
         except Exception:
             peers_dict = {}

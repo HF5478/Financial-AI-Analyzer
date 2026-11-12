@@ -48,7 +48,7 @@ import yaml
 from fin_analyzer.analytics.ratios import RATIO_DEFS, RatioValue, compute_ratios
 from fin_analyzer.config import Settings, get_settings
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue, align_annual_facts
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.guard import CheckedMention, GuardResult, NumberMention, verify_numbers
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry, build_ledger, format_value
 from fin_analyzer.insight.llm import BackendUnavailable, LLMClient, LLMResult

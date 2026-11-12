@@ -65,7 +65,7 @@ from typing import Any, Callable, Sequence
 import pytest
 
 from fin_analyzer.config import Settings, get_settings
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.prompts import Excerpt, writer_messages
 from fin_analyzer.insight.sections import SECTIONS, SECTIONS_BY_ID, Section, get_section
 from fin_analyzer.storage.cache import Cache
@@ -564,7 +564,7 @@ class TestFilingTextRetrievalAdversarial:
         def forbidden_network(*args, **kwargs):
             raise AssertionError("Network was invoked despite valid cache hit!")
 
-        monkeypatch.setattr("fin_analyzer.edgar.filing_text._try_fetch_edgar_tools", forbidden_network, raising=False)
+        monkeypatch.setattr("fin_analyzer.edgar.filing_text._fetch_sections", forbidden_network)
 
         sections = get_10k_fn("AAPL", 2024, cache=cache)
 
@@ -573,11 +573,16 @@ class TestFilingTextRetrievalAdversarial:
         val_1a = sections.get("1A", "")
         assert "Cached risk factors" in val_1a
 
-    def test_get_10k_sections_cache_miss_populates_cache(self, tmp_path: Path):
+    def test_get_10k_sections_cache_miss_populates_cache(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """When cache misses, fetches sections and writes them into cache."""
         get_10k_fn = get_required_get_10k_sections_fn()
         cache_db = tmp_path / "cache_miss.db"
         cache = Cache(cache_db)
+        from fin_analyzer.edgar import filing_text as ft
+
+        monkeypatch.setattr(
+            ft, "_fetch_sections", lambda *a, **k: ft.FilingText({"1A": "risk " * 50, "7": "mda " * 50}, True)
+        )
 
         sections = get_10k_fn("MSFT", 2024, cache=cache)
 
@@ -611,7 +616,7 @@ class TestFilingTextRetrievalAdversarial:
         assert raw_aapl_23["1A"] == "AAPL 2023 Risks"
         assert raw_msft_24["1A"] == "MSFT 2024 Risks"
 
-    def test_get_10k_sections_corrupted_cache_data(self, tmp_path: Path):
+    def test_get_10k_sections_corrupted_cache_data(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """Corrupted / unparseable cache data is handled safely without unhandled crashes."""
         get_10k_fn = get_required_get_10k_sections_fn()
         cache_db = tmp_path / "corrupt.db"
@@ -620,10 +625,12 @@ class TestFilingTextRetrievalAdversarial:
         # Corrupt cache entry
         cache.put("filing_text_CORRUPT_2024", b"NOT_A_VALID_JSON_OR_DICT_BLOB", ttl_days=30)
 
-        # When cache decoding fails, get_10k_sections should fall back safely to curated text
+        # When cache decoding fails, refetch; with no filing available, sections are empty (no fake text)
+        from fin_analyzer.edgar import filing_text as ft
+
+        monkeypatch.setattr(ft, "_fetch_sections", lambda *a, **k: ft.FilingText({"1A": "", "7": ""}, False, "x"))
         res = get_10k_fn("CORRUPT", 2024, cache=cache)
-        assert isinstance(res, dict)
-        assert "1A" in res and "7" in res
+        assert res == {"1A": "", "7": ""}
 
 
 # ============================================================================

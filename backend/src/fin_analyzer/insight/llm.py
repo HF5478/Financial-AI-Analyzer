@@ -70,7 +70,7 @@ class LLMClient:
         self,
         messages: list[dict[str, Any]],
         temperature: float = 0.2,
-        max_tokens: int = 600,
+        max_tokens: int = 4096,
         json_mode: bool = False,
     ) -> LLMResult:
         """Call the LLM backend to complete the given chat messages."""
@@ -86,6 +86,16 @@ class LLMClient:
         start_time = time.perf_counter()
         try:
             response = self.client.chat.completions.create(**kwargs)
+        except openai.BadRequestError as err:
+            # Fallback if local backend (LM Studio) rejects json_object response_format
+            if json_mode and "response_format" in kwargs:
+                kwargs.pop("response_format", None)
+                try:
+                    response = self.client.chat.completions.create(**kwargs)
+                except (openai.OpenAIError, httpx.HTTPError, ConnectionError, TimeoutError) as inner_err:
+                    raise BackendUnavailable(backend=self.backend_name, message=str(inner_err)) from inner_err
+            else:
+                raise BackendUnavailable(backend=self.backend_name, message=str(err)) from err
         except (openai.OpenAIError, httpx.HTTPError, ConnectionError, TimeoutError) as err:
             raise BackendUnavailable(backend=self.backend_name, message=str(err)) from err
 

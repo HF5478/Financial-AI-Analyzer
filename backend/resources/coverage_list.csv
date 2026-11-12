@@ -1,0 +1,406 @@
+ticker,cik,name,sic,sic_description
+MMM,66740,3M CO,3841,Surgical & Medical Instruments & Apparatus
+AOS,91142,SMITH A O CORP,3630,Household Appliances
+ABT,1800,ABBOTT LABORATORIES,2834,Pharmaceutical Preparations
+ABBV,1551152,AbbVie Inc.,2834,Pharmaceutical Preparations
+ACN,1467373,Accenture plc,7389,"Services-Business Services, NEC"
+ADBE,796343,ADOBE INC.,7372,Services-Prepackaged Software
+AMD,2488,ADVANCED MICRO DEVICES INC,3674,Semiconductors & Related Devices
+AES,874761,AES CORP,4991,Cogeneration Services & Small Power Producers
+A,1090872,"AGILENT TECHNOLOGIES, INC.",3826,Laboratory Analytical Instruments
+APD,2969,"Air Products & Chemicals, Inc.",2810,Industrial Inorganic Chemicals
+ABNB,1559720,"Airbnb, Inc.",7340,Services-To Dwellings & Other Buildings
+AKAM,1086222,AKAMAI TECHNOLOGIES INC,7389,"Services-Business Services, NEC"
+ALB,915913,ALBEMARLE CORP,2821,"Plastic Materials, Synth Resins & Nonvulcan Elastomers"
+ALGN,1097149,ALIGN TECHNOLOGY INC,3842,"Orthopedic, Prosthetic & Surgical Appliances & Supplies"
+ALLE,1579241,Allegion plc,7381,"Services-Detective, Guard & Armored Car Services"
+LNT,352541,ALLIANT ENERGY CORP,4931,Electric & Other Services Combined
+GOOGL,1652044,Alphabet Inc.,7370,"Services-Computer Programming, Data Processing, Etc."
+GOOG,1652044,Alphabet Inc.,7370,"Services-Computer Programming, Data Processing, Etc."
+MO,764180,"ALTRIA GROUP, INC.",2111,Cigarettes
+AMZN,1018724,AMAZON COM INC,5961,Retail-Catalog & Mail-Order Houses
+AMCR,1748790,Amcor plc,3990,Miscellaneous Manufacturing Industries
+AEE,1002910,AMEREN CORP,4931,Electric & Other Services Combined
+AEP,4904,AMERICAN ELECTRIC POWER CO INC,4911,Electric Services
+AWK,1410636,"American Water Works Company, Inc.",4941,Water Supply
+AME,1037868,AMETEK INC/,3823,"Industrial Instruments For Measurement, Display, and Control"
+AMGN,318154,AMGEN INC,2836,"Biological Products, (No Diagnostic Substances)"
+APH,820313,AMPHENOL CORP /DE/,3678,Electronic Connectors
+ADI,6281,ANALOG DEVICES INC,3674,Semiconductors & Related Devices
+APA,1841666,APA Corp,1311,Crude Petroleum & Natural Gas
+AAPL,320193,Apple Inc.,3571,Electronic Computers
+AMAT,6951,APPLIED MATERIALS INC /DE,3674,Semiconductors & Related Devices
+APP,1751008,AppLovin Corp,7370,"Services-Computer Programming, Data Processing, Etc."
+APTV,1521332,Aptiv PLC,3714,Motor Vehicle Parts & Accessories
+ADM,7084,Archer-Daniels-Midland Co,2070,Fats & Oils
+ANET,1596532,"Arista Networks, Inc.",3576,Computer Communications Equipment
+T,732717,AT&T INC.,4813,Telephone Communications (No Radiotelephone)
+ATO,731802,ATMOS ENERGY CORP,4924,Natural Gas Distribution
+ADSK,769397,"Autodesk, Inc.",7372,Services-Prepackaged Software
+ADP,8670,AUTOMATIC DATA PROCESSING INC,7374,Services-Computer Processing & Data Preparation
+AZO,866787,AUTOZONE INC,5531,Retail-Auto & Home Supply Stores
+AVY,8818,Avery Dennison Corp,2670,Converted Paper & Paperboard Prods (No Contaners/Boxes)
+AXON,1069183,"AXON ENTERPRISE, INC.",3480,"Ordnance & Accessories, (No Vehicles/Guided Missiles)"
+BKR,1701605,Baker Hughes Co,3533,Oil & Gas Field Machinery & Equipment
+BALL,9389,BALL Corp,3411,Metal Cans
+BAX,10456,BAXTER INTERNATIONAL INC,3841,Surgical & Medical Instruments & Apparatus
+BDX,10795,BECTON DICKINSON & CO,3841,Surgical & Medical Instruments & Apparatus
+BBY,764478,BEST BUY CO INC,5731,"Retail-Radio, Tv & Consumer Electronics Stores"
+TECH,842023,BIO-TECHNE Corp,2836,"Biological Products, (No Diagnostic Substances)"
+BIIB,875045,BIOGEN INC.,2836,"Biological Products, (No Diagnostic Substances)"
+XYZ,1512673,"Block, Inc.",7372,Services-Prepackaged Software
+BE,1664703,Bloom Energy Corp,3620,Electrical Industrial Apparatus
+BA,12927,BOEING CO,3721,Aircraft
+BKNG,1075531,Booking Holdings Inc.,4700,Transportation Services
+BSX,885725,BOSTON SCIENTIFIC CORP,3841,Surgical & Medical Instruments & Apparatus
+BMY,14272,BRISTOL MYERS SQUIBB CO,2834,Pharmaceutical Preparations
+AVGO,1730168,Broadcom Inc.,3674,Semiconductors & Related Devices
+BR,1383312,"BROADRIDGE FINANCIAL SOLUTIONS, INC.",7389,"Services-Business Services, NEC"
+BF.B,14693,BROWN FORMAN CORP,2080,Beverages
+BG,1996862,Bunge Global SA,2070,Fats & Oils
+CHRW,1043277,"C. H. ROBINSON WORLDWIDE, INC.",4731,Arrangement of  Transportation of  Freight & Cargo
+CDNS,813672,CADENCE DESIGN SYSTEMS INC,7372,Services-Prepackaged Software
+CAH,721371,CARDINAL HEALTH INC,5122,"Wholesale-Drugs, Proprietaries & Druggists' Sundries"
+CCL,815097,Carnival Corp Ltd.,4400,Water Transportation
+CARR,1783180,CARRIER GLOBAL Corp,3585,Air-Cond & Warm Air Heatg Equip & Comm & Indl Refrig Equip
+CVNA,1690820,CARVANA CO.,5500,Retail-Auto Dealers & Gasoline Stations
+CASY,726958,CASEYS GENERAL STORES INC,5500,Retail-Auto Dealers & Gasoline Stations
+CAT,18230,CATERPILLAR INC,3531,Construction Machinery & Equip
+CDW,1402057,CDW Corp,5961,Retail-Catalog & Mail-Order Houses
+COR,1140859,"Cencora, Inc.",5122,"Wholesale-Drugs, Proprietaries & Druggists' Sundries"
+CNP,1130310,CENTERPOINT ENERGY INC,4911,Electric Services
+CF,1324404,"CF Industries Holdings, Inc.",2870,Agricultural Chemicals
+CRL,1100682,"CHARLES RIVER LABORATORIES INTERNATIONAL, INC.",8731,Services-Commercial Physical & Biological Research
+CHTR,1091667,"CHARTER COMMUNICATIONS, INC. /MO/",4841,Cable & Other Pay Television Services
+CVX,93410,CHEVRON CORP,2911,Petroleum Refining
+CMG,1058090,CHIPOTLE MEXICAN GRILL INC,5812,Retail-Eating  Places
+CHD,313927,CHURCH & DWIGHT CO INC /DE/,2840,"Soap, Detergents, Cleang Preparations, Perfumes, Cosmetics"
+CIEN,936395,CIENA CORP,3661,Telephone & Telegraph Apparatus
+CTAS,723254,CINTAS CORP,2320,"Men's & Boys' Furnishgs, Work Clothg, & Allied Garments"
+CSCO,858877,"CISCO SYSTEMS, INC.",3576,Computer Communications Equipment
+CLX,21076,CLOROX CO /DE/,2842,"Specialty Cleaning, Polishing and Sanitation Preparations"
+CMS,811156,CMS ENERGY CORP,4931,Electric & Other Services Combined
+KO,21344,COCA COLA CO,2080,Beverages
+CTSH,1058290,COGNIZANT TECHNOLOGY SOLUTIONS CORP,7371,Services-Computer Programming Services
+COHR,820318,COHERENT CORP.,3827,Optical Instruments & Lenses
+CL,21665,COLGATE PALMOLIVE CO,2844,"Perfumes, Cosmetics & Other Toilet Preparations"
+CMCSA,1166691,COMCAST CORP,4841,Cable & Other Pay Television Services
+FIX,1035983,COMFORT SYSTEMS USA INC,1731,Electrical Work
+COP,1163165,CONOCOPHILLIPS,2911,Petroleum Refining
+ED,1047862,CONSOLIDATED EDISON INC,4931,Electric & Other Services Combined
+STZ,16918,"CONSTELLATION BRANDS, INC.",2080,Beverages
+CEG,1868275,Constellation Energy Corp,4911,Electric Services
+COO,711404,"COOPER COMPANIES, INC.",3851,Ophthalmic Goods
+CPRT,900075,COPART INC,5500,Retail-Auto Dealers & Gasoline Stations
+GLW,24741,CORNING INC /NY,3357,Drawing & Insulating of  Nonferrous Wire
+CPAY,1175454,"CORPAY, INC.",7389,"Services-Business Services, NEC"
+CSGP,1057352,"COSTAR GROUP, INC.",7389,"Services-Business Services, NEC"
+COST,909832,COSTCO WHOLESALE CORP /NEW,5331,Retail-Variety Stores
+CRH,849395,CRH PUBLIC LTD CO,3241,"Cement, Hydraulic"
+CRWD,1535527,"CrowdStrike Holdings, Inc.",7372,Services-Prepackaged Software
+CSX,277948,CSX CORP,4011,"Railroads, Line-Haul Operating"
+CMI,26172,CUMMINS INC,3510,Engines & Turbines
+CVS,64803,CVS HEALTH Corp,5912,Retail-Drug Stores and Proprietary Stores
+DHR,313616,DANAHER CORP /DE/,3823,"Industrial Instruments For Measurement, Display, and Control"
+DRI,940944,DARDEN RESTAURANTS INC,5812,Retail-Eating  Places
+DDOG,1561550,"Datadog, Inc.",7372,Services-Prepackaged Software
+DVA,927066,DAVITA INC.,8090,"Services-Misc Health & Allied Services, NEC"
+DECK,910521,DECKERS OUTDOOR CORP,3021,Rubber & Plastics Footwear
+DE,315189,DEERE & CO,3523,Farm Machinery & Equipment
+DELL,1571996,Dell Technologies Inc.,3571,Electronic Computers
+DAL,27904,"DELTA AIR LINES, INC.",4512,"Air Transportation, Scheduled"
+DVN,1090012,DEVON ENERGY CORP/DE,1311,Crude Petroleum & Natural Gas
+DXCM,1093557,DEXCOM INC,3841,Surgical & Medical Instruments & Apparatus
+FANG,1539838,"Diamondback Energy, Inc.",1311,Crude Petroleum & Natural Gas
+DG,29534,DOLLAR GENERAL CORP,5331,Retail-Variety Stores
+DLTR,935703,"DOLLAR TREE, INC.",5331,Retail-Variety Stores
+D,715957,"DOMINION ENERGY, INC",4911,Electric Services
+DPZ,1286681,DOMINOS PIZZA INC,5140,Wholesale-Groceries & Related Products
+DASH,1792789,"DoorDash, Inc.",7389,"Services-Business Services, NEC"
+DOV,29905,DOVER Corp,3530,"Construction, Mining & Materials Handling Machinery & Equip"
+DOW,1751788,DOW INC.,2821,"Plastic Materials, Synth Resins & Nonvulcan Elastomers"
+DHI,882184,HORTON D R INC /DE/,1531,Operative Builders
+DTE,936340,DTE ENERGY CO,4911,Electric Services
+DUK,1326160,Duke Energy CORP,4931,Electric & Other Services Combined
+DD,1666700,"DuPont de Nemours, Inc.",2821,"Plastic Materials, Synth Resins & Nonvulcan Elastomers"
+ETN,1551182,Eaton Corp plc,3590,Misc Industrial & Commercial Machinery & Equipment
+EBAY,1065088,EBAY INC,7389,"Services-Business Services, NEC"
+ECHO,1415404,EchoStar CORP,4899,"Communications Services, NEC"
+ECL,31462,ECOLAB INC.,2840,"Soap, Detergents, Cleang Preparations, Perfumes, Cosmetics"
+EIX,827052,EDISON INTERNATIONAL,4911,Electric Services
+EW,1099800,Edwards Lifesciences Corp,3842,"Orthopedic, Prosthetic & Surgical Appliances & Supplies"
+EME,105634,"EMCOR Group, Inc.",1731,Electrical Work
+EMR,32604,EMERSON ELECTRIC CO,3600,Electronic & Other Electrical Equipment (No Computer Equip)
+ETR,65984,ENTERGY CORP /DE/,4911,Electric Services
+EOG,821189,EOG RESOURCES INC,1311,Crude Petroleum & Natural Gas
+EQT,33213,EQT Corp,1311,Crude Petroleum & Natural Gas
+EFX,33185,EQUIFAX INC,7320,"Services-Consumer Credit Reporting, Collection Agencies"
+EL,1001250,ESTEE LAUDER COMPANIES INC,2844,"Perfumes, Cosmetics & Other Toilet Preparations"
+EVRG,1711269,"Evergy, Inc.",4931,Electric & Other Services Combined
+P,1474432,"Everpure, Inc.",3572,Computer Storage Devices
+ES,72741,EVERSOURCE ENERGY,4911,Electric Services
+EXC,1109357,EXELON CORP,4931,Electric & Other Services Combined
+EXE,895126,EXPAND ENERGY Corp,1311,Crude Petroleum & Natural Gas
+EXPE,1324424,"Expedia Group, Inc.",4700,Transportation Services
+EXPD,746515,EXPEDITORS INTERNATIONAL OF WASHINGTON INC,4731,Arrangement of  Transportation of  Freight & Cargo
+XOM,2115436,ExxonMobil Holdings Corp,2911,Petroleum Refining
+FFIV,1048695,"F5, INC.",3576,Computer Communications Equipment
+FDS,1013237,FACTSET RESEARCH SYSTEMS INC,7370,"Services-Computer Programming, Data Processing, Etc."
+FICO,814547,FAIR ISAAC CORP,7389,"Services-Business Services, NEC"
+FAST,815556,FASTENAL CO,5200,"Retail-Building Materials, Hardware, Garden Supply"
+FDX,1048911,FEDEX CORP,4513,Air Courier Services
+FDXF,2082247,"FedEx Freight Holding Company, Inc.",4513,Air Courier Services
+FERG,2011641,Ferguson Enterprises Inc. /DE/,5070,Wholesale-Hardware & Plumbing & Heating Equipment & Supplies
+FIS,1136893,"Fidelity National Information Services, Inc.",7389,"Services-Business Services, NEC"
+FSLR,1274494,"FIRST SOLAR, INC.",3674,Semiconductors & Related Devices
+FE,1031296,FIRSTENERGY CORP,4911,Electric Services
+FISV,798354,FISERV INC,7389,"Services-Business Services, NEC"
+FLEX,866374,FLEX LTD.,3672,Printed Circuit Boards
+F,37996,FORD MOTOR CO,3711,Motor Vehicles & Passenger Car Bodies
+FTNT,1262039,"Fortinet, Inc.",3577,"Computer Peripheral Equipment, NEC"
+FTV,1659166,Fortive Corp,3823,"Industrial Instruments For Measurement, Display, and Control"
+FOXA,1754301,Fox Corp,4833,Television Broadcasting Stations
+FOX,1754301,Fox Corp,4833,Television Broadcasting Stations
+FCX,831259,FREEPORT-MCMORAN INC,1000,Metal Mining
+GRMN,1121788,GARMIN LTD,3812,"Search, Detection, Navigation, Guidance, Aeronautical Sys"
+IT,749251,GARTNER INC,8741,Services-Management Services
+GE,40545,GENERAL ELECTRIC CO,3600,Electronic & Other Electrical Equipment (No Computer Equip)
+GEHC,1932393,GE HealthCare Technologies Inc.,3844,X-Ray Apparatus & Tubes & Related Irradiation Apparatus
+GEV,1996810,GE Vernova Inc.,3600,Electronic & Other Electrical Equipment (No Computer Equip)
+GEN,849399,Gen Digital Inc.,7372,Services-Prepackaged Software
+GNRC,1474735,GENERAC HOLDINGS INC.,3621,Motors & Generators
+GD,40533,GENERAL DYNAMICS CORP,3730,Ship & Boat Building & Repairing
+GIS,40704,GENERAL MILLS INC,2040,Grain Mill Products
+GM,1467858,General Motors Co,3711,Motor Vehicles & Passenger Car Bodies
+GPC,40987,GENUINE PARTS CO,5013,Wholesale-Motor Vehicle Supplies & New Parts
+GILD,882095,"GILEAD SCIENCES, INC.",2836,"Biological Products, (No Diagnostic Substances)"
+GPN,1123360,GLOBAL PAYMENTS INC,7389,"Services-Business Services, NEC"
+GDDY,1609711,GoDaddy Inc.,7373,Services-Computer Integrated Systems Design
+HAL,45012,HALLIBURTON CO,1389,"Oil & Gas Field Services, NEC"
+HAS,46080,"HASBRO, INC.",3944,"Games, Toys & Children's Vehicles (No Dolls & Bicycles)"
+HCA,860730,"HCA Healthcare, Inc.",8062,"Services-General Medical & Surgical Hospitals, NEC"
+HSIC,1000228,HENRY SCHEIN INC,5047,"Wholesale-Medical, Dental & Hospital Equipment & Supplies"
+HSY,47111,HERSHEY CO,2060,Sugar & Confectionery Products
+HPE,1645590,Hewlett Packard Enterprise Co,3570,Computer & office Equipment
+HLT,1585689,Hilton Worldwide Holdings Inc.,7011,Hotels & Motels
+HD,354950,"HOME DEPOT, INC.",5211,Retail-Lumber & Other Building Materials Dealers
+HONA,2089271,Honeywell Aerospace Inc.,3724,Aircraft Engines & Engine Parts
+HON,773840,HONEYWELL INTERNATIONAL INC,3724,Aircraft Engines & Engine Parts
+HRL,48465,HORMEL FOODS CORP /DE/,2011,Meat Packing Plants
+HWM,4281,Howmet Aerospace Inc.,3350,Rolling Drawing & Extruding of  Nonferrous Metals
+HPQ,47217,HP INC,3570,Computer & office Equipment
+HUBB,48898,HUBBELL INC,3670,Electronic Components & Accessories
+HII,1501585,"HUNTINGTON INGALLS INDUSTRIES, INC.",3730,Ship & Boat Building & Repairing
+IBM,51143,INTERNATIONAL BUSINESS MACHINES CORP,3570,Computer & office Equipment
+IEX,832101,IDEX CORP /DE/,3561,Pumps & Pumping Equipment
+IDXX,874716,IDEXX LABORATORIES INC /DE,2835,In Vitro & In Vivo Diagnostic Substances
+ITW,49826,ILLINOIS TOOL WORKS INC,3560,General Industrial Machinery & Equipment
+ILMN,1110803,"ILLUMINA, INC.",3826,Laboratory Analytical Instruments
+INCY,879169,INCYTE CORP,8731,Services-Commercial Physical & Biological Research
+IR,1699150,Ingersoll Rand Inc.,3560,General Industrial Machinery & Equipment
+PODD,1145197,INSULET CORP,3841,Surgical & Medical Instruments & Apparatus
+INTC,50863,INTEL CORP,3674,Semiconductors & Related Devices
+IFF,51253,INTERNATIONAL FLAVORS & FRAGRANCES INC,2860,Industrial Organic Chemicals
+IP,51434,INTERNATIONAL PAPER CO /NEW/,2621,Paper Mills
+INTU,896878,INTUIT INC.,7372,Services-Prepackaged Software
+ISRG,1035267,INTUITIVE SURGICAL INC,3842,"Orthopedic, Prosthetic & Surgical Appliances & Supplies"
+IQV,1478242,IQVIA HOLDINGS INC.,8731,Services-Commercial Physical & Biological Research
+JBHT,728535,HUNT J B TRANSPORT SERVICES INC,4213,Trucking (No Local)
+JBL,898293,JABIL INC,3672,Printed Circuit Boards
+JKHY,779152,JACK HENRY & ASSOCIATES INC,7373,Services-Computer Integrated Systems Design
+J,52988,JACOBS SOLUTIONS INC.,1600,Heavy Construction Other Than Bldg Const - Contractors
+JNJ,200406,JOHNSON & JOHNSON,2834,Pharmaceutical Preparations
+JCI,833444,Johnson Controls International plc,3585,Air-Cond & Warm Air Heatg Equip & Comm & Indl Refrig Equip
+KDP,1418135,Keurig Dr Pepper Inc.,2080,Beverages
+KEYS,1601046,"Keysight Technologies, Inc.",3823,"Industrial Instruments For Measurement, Display, and Control"
+KMB,55785,KIMBERLY CLARK CORP,2670,Converted Paper & Paperboard Prods (No Contaners/Boxes)
+KMI,1506307,"KINDER MORGAN, INC.",4922,Natural Gas Transmission
+KLAC,319201,KLA CORP,3827,Optical Instruments & Lenses
+KHC,1637459,Kraft Heinz Co,2030,"Canned, Frozen & Preservd Fruit, Veg & Food Specialties"
+KR,56873,KROGER CO,5411,Retail-Grocery Stores
+LHX,202058,"L3HARRIS TECHNOLOGIES, INC. /DE/",3812,"Search, Detection, Navigation, Guidance, Aeronautical Sys"
+LH,920148,LABCORP HOLDINGS INC.,8071,Services-Medical Laboratories
+LRCX,707549,LAM RESEARCH CORP,3559,"Special Industry Machinery, NEC"
+LVS,1300514,LAS VEGAS SANDS CORP,7011,Hotels & Motels
+LDOS,1336920,"Leidos Holdings, Inc.",7373,Services-Computer Integrated Systems Design
+LEN,920760,LENNAR CORP /NEW/,1520,General Bldg Contractors - Residential Bldgs
+LII,1069202,LENNOX INTERNATIONAL INC,3585,Air-Cond & Warm Air Heatg Equip & Comm & Indl Refrig Equip
+LLY,59478,ELI LILLY & Co,2834,Pharmaceutical Preparations
+LIN,1707925,LINDE PLC,2810,Industrial Inorganic Chemicals
+LYV,1335258,"Live Nation Entertainment, Inc.",7900,Services-Amusement & Recreation Services
+LMT,936468,LOCKHEED MARTIN CORP,3760,Guided Missiles & Space Vehicles & Parts
+LOW,60667,LOWES COMPANIES INC,5211,Retail-Lumber & Other Building Materials Dealers
+LULU,1397187,lululemon athletica inc.,2300,Apparel & Other Finishd Prods of  Fabrics & Similar Matl
+LITE,1633978,Lumentum Holdings Inc.,3669,"Communications Equipment, NEC"
+LYB,1489393,LyondellBasell Industries N.V.,2860,Industrial Organic Chemicals
+MPC,1510295,Marathon Petroleum Corp,2911,Petroleum Refining
+MAR,1048286,MARRIOTT INTERNATIONAL INC /MD/,7011,Hotels & Motels
+MLM,916076,MARTIN MARIETTA MATERIALS INC,1400,Mining & Quarrying of  Nonmetallic Minerals (No Fuels)
+MRVL,1835632,"Marvell Technology, Inc.",3674,Semiconductors & Related Devices
+MAS,62996,MASCO CORP /DE/,3430,"Heating Equip, Except Elec & Warm Air; & Plumbing Fixtures"
+MA,1141391,Mastercard Inc,7389,"Services-Business Services, NEC"
+MKC,63754,MCCORMICK & CO INC,2090,Miscellaneous Food Preparations & Kindred Products
+MCD,63908,MCDONALDS CORP,5812,Retail-Eating  Places
+MCK,927653,MCKESSON CORP,5122,"Wholesale-Drugs, Proprietaries & Druggists' Sundries"
+MDT,1613103,Medtronic plc,3845,Electromedical & Electrotherapeutic Apparatus
+MRK,310158,"Merck & Co., Inc.",2834,Pharmaceutical Preparations
+META,1326801,"Meta Platforms, Inc.",7370,"Services-Computer Programming, Data Processing, Etc."
+MTD,1037646,METTLER TOLEDO INTERNATIONAL INC/,3826,Laboratory Analytical Instruments
+MGM,789570,MGM Resorts International,7011,Hotels & Motels
+MCHP,827054,MICROCHIP TECHNOLOGY INC,3674,Semiconductors & Related Devices
+MU,723125,MICRON TECHNOLOGY INC,3674,Semiconductors & Related Devices
+MSFT,789019,MICROSOFT CORP,7372,Services-Prepackaged Software
+MRNA,1682852,"Moderna, Inc.",2836,"Biological Products, (No Diagnostic Substances)"
+MDLZ,1103982,"Mondelez International, Inc.",2000,Food and Kindred Products
+MPWR,1280452,"MONOLITHIC POWER SYSTEMS, INC.",3674,Semiconductors & Related Devices
+MNST,865752,Monster Beverage Corp,2086,Bottled & Canned Soft Drinks & Carbonated Waters
+MCO,1059556,MOODYS CORP /DE/,7320,"Services-Consumer Credit Reporting, Collection Agencies"
+MOS,1285785,MOSAIC CO,2870,Agricultural Chemicals
+MSI,68505,"Motorola Solutions, Inc.",3663,Radio & Tv Broadcasting & Communications Equipment
+MSCI,1408198,MSCI Inc.,7389,"Services-Business Services, NEC"
+NTAP,1002047,"NetApp, Inc.",3572,Computer Storage Devices
+NFLX,1065280,NETFLIX INC,7841,Services-Video Tape Rental
+NEM,1164727,NEWMONT Corp /DE/,1040,Gold and Silver Ores
+NWSA,1564708,NEWS CORP,2711,Newspapers: Publishing or  Publishing & Printing
+NWS,1564708,NEWS CORP,2711,Newspapers: Publishing or  Publishing & Printing
+NEE,753308,NEXTERA ENERGY INC,4911,Electric Services
+NKE,320187,"NIKE, Inc.",3021,Rubber & Plastics Footwear
+NI,1111711,NISOURCE INC.,4931,Electric & Other Services Combined
+NDSN,72331,NORDSON CORP,3569,"General Industrial Machinery & Equipment, NEC"
+NSC,702165,NORFOLK SOUTHERN CORP,4011,"Railroads, Line-Haul Operating"
+NOC,1133421,NORTHROP GRUMMAN CORP /DE/,3812,"Search, Detection, Navigation, Guidance, Aeronautical Sys"
+NCLH,1513761,Norwegian Cruise Line Holdings Ltd.,4400,Water Transportation
+NRG,1013871,"NRG ENERGY, INC.",4911,Electric Services
+NUE,73309,NUCOR CORP,3312,"Steel Works, Blast Furnaces & Rolling Mills (Coke Ovens)"
+NVDA,1045810,NVIDIA CORP,3674,Semiconductors & Related Devices
+NVR,906163,NVR INC,1531,Operative Builders
+NXPI,1413447,NXP Semiconductors N.V.,3674,Semiconductors & Related Devices
+ORLY,898173,O REILLY AUTOMOTIVE INC,5531,Retail-Auto & Home Supply Stores
+OXY,797468,OCCIDENTAL PETROLEUM CORP /DE/,1311,Crude Petroleum & Natural Gas
+OKTA,1660134,"Okta, Inc.",7372,Services-Prepackaged Software
+ODFL,878927,"OLD DOMINION FREIGHT LINE, INC.",4213,Trucking (No Local)
+OMC,29989,OMNICOM GROUP INC.,7311,Services-Advertising Agencies
+ON,1097864,ON SEMICONDUCTOR CORP,3674,Semiconductors & Related Devices
+OKE,1039684,ONEOK INC /NEW/,4923,Natural Gas Transmisison & Distribution
+ORCL,1341439,ORACLE CORP,7372,Services-Prepackaged Software
+OTIS,1781335,Otis Worldwide Corp,3600,Electronic & Other Electrical Equipment (No Computer Equip)
+PCAR,75362,PACCAR INC,3711,Motor Vehicles & Passenger Car Bodies
+PKG,75677,PACKAGING CORP OF AMERICA,2650,Paperboard Containers & Boxes
+PLTR,1321655,Palantir Technologies Inc.,7372,Services-Prepackaged Software
+PANW,1327567,Palo Alto Networks Inc,3577,"Computer Peripheral Equipment, NEC"
+PH,76334,Parker-Hannifin Corp,3490,Miscellaneous Fabricated Metal Products
+PAYX,723531,PAYCHEX INC,8700,"Services-Engineering, Accounting, Research, Management"
+PYPL,1633917,"PayPal Holdings, Inc.",7389,"Services-Business Services, NEC"
+PNR,77360,PENTAIR plc,3550,Special Industry Machinery (No Metalworking Machinery)
+PEP,77476,PEPSICO INC,2080,Beverages
+PFE,78003,PFIZER INC,2834,Pharmaceutical Preparations
+PCG,1004980,PG&E Corp,4931,Electric & Other Services Combined
+PM,1413329,Philip Morris International Inc.,2111,Cigarettes
+PSX,1534701,Phillips 66,2911,Petroleum Refining
+PNW,764622,PINNACLE WEST CAPITAL CORP,4911,Electric Services
+PPG,79879,PPG INDUSTRIES INC,2851,"Paints, Varnishes, Lacquers, Enamels & Allied Prods"
+PPL,922224,PPL Corp,4911,Electric Services
+PG,80424,PROCTER & GAMBLE Co,2840,"Soap, Detergents, Cleang Preparations, Perfumes, Cosmetics"
+PTC,857005,PTC INC.,7372,Services-Prepackaged Software
+PEG,788784,PUBLIC SERVICE ENTERPRISE GROUP INC,4931,Electric & Other Services Combined
+PHM,822416,PULTEGROUP INC/MI/,1531,Operative Builders
+Q,2058873,"Qnity Electronics, Inc.",3674,Semiconductors & Related Devices
+QCOM,804328,QUALCOMM INC/DE,3663,Radio & Tv Broadcasting & Communications Equipment
+PWR,1050915,"QUANTA SERVICES, INC.",1731,Electrical Work
+DGX,1022079,QUEST DIAGNOSTICS INC,8071,Services-Medical Laboratories
+RL,1037038,RALPH LAUREN CORP,2320,"Men's & Boys' Furnishgs, Work Clothg, & Allied Garments"
+RDDT,1713445,"Reddit, Inc.",7374,Services-Computer Processing & Data Preparation
+REGN,872589,"REGENERON PHARMACEUTICALS, INC.",2834,Pharmaceutical Preparations
+RSG,1060391,"REPUBLIC SERVICES, INC.",4953,Refuse Systems
+RMD,943819,RESMED INC,3841,Surgical & Medical Instruments & Apparatus
+RVTY,31791,"REVVITY, INC.",3826,Laboratory Analytical Instruments
+ROK,1024478,"ROCKWELL AUTOMATION, INC",3829,"Measuring & Controlling Devices, NEC"
+ROL,84839,ROLLINS INC,7340,Services-To Dwellings & Other Buildings
+ROP,882835,ROPER TECHNOLOGIES INC,3823,"Industrial Instruments For Measurement, Display, and Control"
+ROST,745732,"ROSS STORES, INC.",5651,Retail-Family Clothing Stores
+RCL,884887,ROYAL CARIBBEAN CRUISES LTD,4400,Water Transportation
+RTX,101829,RTX Corp,3724,Aircraft Engines & Engine Parts
+SPGI,64040,S&P Global Inc.,7320,"Services-Consumer Credit Reporting, Collection Agencies"
+CRM,1108524,"Salesforce, Inc.",7372,Services-Prepackaged Software
+SNDK,2023554,Sandisk Corp,3572,Computer Storage Devices
+SLB,87347,SLB LIMITED/NV,1389,"Oil & Gas Field Services, NEC"
+STX,1137789,Seagate Technology Holdings plc,3572,Computer Storage Devices
+SRE,1032208,SEMPRA,4932,Gas & Other Services Combined
+NOW,1373715,"ServiceNow, Inc.",7372,Services-Prepackaged Software
+SHW,89800,SHERWIN WILLIAMS CO,5200,"Retail-Building Materials, Hardware, Garden Supply"
+SKYD,2041610,Skydance Corp,4833,Television Broadcasting Stations
+SWKS,4127,"SKYWORKS SOLUTIONS, INC.",3674,Semiconductors & Related Devices
+SJM,91419,J M SMUCKER Co,2033,"Canned, Fruits, Veg, Preserves, Jams & Jellies"
+SW,2005951,Smurfit Westrock plc,2650,Paperboard Containers & Boxes
+SNA,91440,Snap-on Inc,3420,"Cutlery, Handtools & General Hardware"
+SOLV,1964738,Solventum Corp,3841,Surgical & Medical Instruments & Apparatus
+SO,92122,SOUTHERN CO,4911,Electric Services
+LUV,92380,SOUTHWEST AIRLINES CO,4512,"Air Transportation, Scheduled"
+SWK,93556,"STANLEY BLACK & DECKER, INC.",3420,"Cutlery, Handtools & General Hardware"
+SBUX,829224,STARBUCKS CORP,5810,Retail-Eating & Drinking Places
+STLD,1022671,STEEL DYNAMICS INC,3312,"Steel Works, Blast Furnaces & Rolling Mills (Coke Ovens)"
+STE,1757898,STERIS plc,3842,"Orthopedic, Prosthetic & Surgical Appliances & Supplies"
+SYK,310764,STRYKER CORP,3841,Surgical & Medical Instruments & Apparatus
+SMCI,1375365,"Super Micro Computer, Inc.",3571,Electronic Computers
+SNPS,883241,SYNOPSYS INC,7372,Services-Prepackaged Software
+SYY,96021,SYSCO CORP,5140,Wholesale-Groceries & Related Products
+TMUS,1283699,"T-Mobile US, Inc.",4812,Radiotelephone Communications
+TTWO,946581,TAKE TWO INTERACTIVE SOFTWARE INC,7372,Services-Prepackaged Software
+TPR,1116132,"TAPESTRY, INC.",3100,Leather & Leather Products
+TRGP,1389170,Targa Resources Corp.,4922,Natural Gas Transmission
+TGT,27419,TARGET CORP,5331,Retail-Variety Stores
+TEL,1385157,TE Connectivity plc,5065,"Wholesale-Electronic Parts & Equipment, NEC"
+TDY,1094285,TELEDYNE TECHNOLOGIES INC,3812,"Search, Detection, Navigation, Guidance, Aeronautical Sys"
+TER,97210,"TERADYNE, INC",3825,Instruments For Meas & Testing of  Electricity & Elec Signals
+TSLA,1318605,"Tesla, Inc.",3711,Motor Vehicles & Passenger Car Bodies
+TXN,97476,TEXAS INSTRUMENTS INC,3674,Semiconductors & Related Devices
+TXT,217346,TEXTRON INC,3720,Aircraft & Parts
+TMO,97745,THERMO FISHER SCIENTIFIC INC.,3829,"Measuring & Controlling Devices, NEC"
+TJX,109198,TJX COMPANIES INC /DE/,5651,Retail-Family Clothing Stores
+TKO,1973266,"TKO Group Holdings, Inc.",7900,Services-Amusement & Recreation Services
+TSCO,916365,TRACTOR SUPPLY CO /DE/,5200,"Retail-Building Materials, Hardware, Garden Supply"
+TT,1466258,Trane Technologies plc,3822,Auto Controls For Regulating Residential & Comml Environments
+TDG,1260221,TransDigm Group INC,3728,"Aircraft Parts & Auxiliary Equipment, NEC"
+TRMB,864749,TRIMBLE INC.,3829,"Measuring & Controlling Devices, NEC"
+TWLO,1447669,TWILIO INC,7372,Services-Prepackaged Software
+TYL,860731,TYLER TECHNOLOGIES INC,7372,Services-Prepackaged Software
+TSN,100493,"TYSON FOODS, INC.",2015,Poultry Slaughtering and Processing
+UBER,1543151,"Uber Technologies, Inc",7389,"Services-Business Services, NEC"
+ULTA,1403568,"Ulta Beauty, Inc.",5990,"Retail-Retail Stores, NEC"
+UNP,100885,UNION PACIFIC CORP,4011,"Railroads, Line-Haul Operating"
+UAL,100517,"United Airlines Holdings, Inc.",4512,"Air Transportation, Scheduled"
+UPS,1090727,UNITED PARCEL SERVICE INC,4210,Trucking & Courier Services (No Air)
+URI,1067701,"UNITED RENTALS, INC.",7359,"Services-Equipment Rental & Leasing, NEC"
+UHS,352915,UNIVERSAL HEALTH SERVICES INC,8062,"Services-General Medical & Surgical Hospitals, NEC"
+VLO,1035002,VALERO ENERGY CORP/TX,2911,Petroleum Refining
+VEEV,1393052,VEEVA SYSTEMS INC,7372,Services-Prepackaged Software
+VLTO,1967680,Veralto Corp,3825,Instruments For Meas & Testing of  Electricity & Elec Signals
+VRSN,1014473,VERISIGN INC/CA,7371,Services-Computer Programming Services
+VRSK,1442145,"Verisk Analytics, Inc.",7374,Services-Computer Processing & Data Preparation
+VZ,732712,VERIZON COMMUNICATIONS INC,4813,Telephone Communications (No Radiotelephone)
+VRTX,875320,VERTEX PHARMACEUTICALS INC / MA,2834,Pharmaceutical Preparations
+VRT,1674101,Vertiv Holdings Co,3679,"Electronic Components, NEC"
+VTRS,1792044,Viatris Inc,2834,Pharmaceutical Preparations
+V,1403161,VISA INC.,7389,"Services-Business Services, NEC"
+VST,1692819,Vistra Corp.,4911,Electric Services
+VMC,1396009,Vulcan Materials CO,1400,Mining & Quarrying of  Nonmetallic Minerals (No Fuels)
+VYLR,2128626,Vylor Inc.,100,Agricultural Production-Crops
+GWW,277135,"W.W. GRAINGER, INC.",5000,Wholesale-Durable Goods
+WAB,943452,WESTINGHOUSE AIR BRAKE TECHNOLOGIES CORP,3743,Railroad Equipment
+WMT,104169,Walmart Inc.,5331,Retail-Variety Stores
+DIS,1744489,Walt Disney Co,7990,Services-Miscellaneous Amusement & Recreation
+WM,823768,WASTE MANAGEMENT INC,4953,Refuse Systems
+WAT,1000697,WATERS CORP /DE/,3826,Laboratory Analytical Instruments
+WEC,783325,"WEC ENERGY GROUP, INC.",4931,Electric & Other Services Combined
+WST,105770,WEST PHARMACEUTICAL SERVICES INC,3841,Surgical & Medical Instruments & Apparatus
+WDC,106040,WESTERN DIGITAL CORP,3572,Computer Storage Devices
+WSM,719955,WILLIAMS SONOMA INC,5700,"Retail-Home Furniture, Furnishings & Equipment Stores"
+WMB,107263,"WILLIAMS COMPANIES, INC.",4922,Natural Gas Transmission
+WDAY,1327811,"Workday, Inc.",7374,Services-Computer Processing & Data Preparation
+WYNN,1174922,WYNN RESORTS LTD,7011,Hotels & Motels
+XEL,72903,XCEL ENERGY INC,4931,Electric & Other Services Combined
+XYL,1524472,Xylem Inc.,3561,Pumps & Pumping Equipment
+YUM,1041061,YUM BRANDS INC,5812,Retail-Eating  Places
+ZBRA,877212,ZEBRA TECHNOLOGIES CORP,3560,General Industrial Machinery & Equipment
+ZBH,1136869,"ZIMMER BIOMET HOLDINGS, INC.",3842,"Orthopedic, Prosthetic & Surgical Appliances & Supplies"
+ZTS,1555280,Zoetis Inc.,2834,Pharmaceutical Preparations

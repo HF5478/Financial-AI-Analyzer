@@ -2,21 +2,21 @@
 
 Specification Under Test (per Financial AI Analyzer Design Document §4.3, §5.1, §5.3, Task 14):
 1. Data Model & Contracts:
-   - peer_group(company: Company, universe: list[Company], min_peers: int = 5) -> list[Company]
+   - peer_group(company: Company, coverage_list: list[Company], min_peers: int = 5) -> list[Company]
    - PeerStat(value: float | None, peer_median: float | None, percentile: float | None, n: int)
-   - peer_stats(ticker: str, fy: int, table: PeerTable, universe: list[Company] | None = None) -> dict[str, PeerStat]
+   - peer_stats(ticker: str, fy: int, table: PeerTable, coverage_list: list[Company] | None = None) -> dict[str, PeerStat]
    - PeerTable.load(cache: Cache) -> PeerTable
    - percentile_rank(values: list[float], target: float) -> float
 
 2. Peer Group Formation & SIC Boundaries:
-   - Matches same 2-digit SIC within universe (`c.sic // 100 == company.sic // 100`).
+   - Matches same 2-digit SIC within coverage_list (`c.sic // 100 == company.sic // 100`).
    - If fewer than min_peers in 2-digit SIC, widens to 1-digit SIC (`c.sic // 1000 == company.sic // 1000`).
-   - If still fewer than min_peers in 1-digit SIC, falls back safely to all non-financials in universe.
+   - If still fewer than min_peers in 1-digit SIC, falls back safely to all non-financials in coverage_list.
    - Financial firms (SIC 6000-6799) are strictly excluded from all peer cohorts.
    - Edge-case SIC codes: 1-digit SIC mismatch, completely isolated company (0 peers in 2-digit and 1-digit)
      -> returns fallback safely without IndexError.
    - Malformed/unusual SIC codes (3-digit, 2-digit, 1-digit, 0, negative).
-   - Empty universe handles gracefully returning [].
+   - Empty coverage_list handles gracefully returning [].
 
 3. Percentile Tie-Breaking & Extreme Limits:
    - All peers identical: [0.2, 0.2, 0.2], target=0.2 -> 50.0%.
@@ -77,7 +77,7 @@ from fastapi.testclient import TestClient
 from fin_analyzer.api.main import app
 from fin_analyzer.api.schemas import AnalysisResponse
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue, align_annual_facts
-from fin_analyzer.edgar.universe import Company, is_financial
+from fin_analyzer.edgar.coverage_list import Company, is_financial
 from fin_analyzer.insight.ledger import LedgerEntry, build_ledger, format_value
 from fin_analyzer.storage.cache import Cache
 
@@ -214,9 +214,9 @@ class TestPeerGroupFormation:
             make_company("O1", sic=7200),
             make_company("O2", sic=7500),
         ]
-        universe = [target] + peers_73 + other_7
+        coverage_list = [target] + peers_73 + other_7
 
-        group = peer_group(target, universe, min_peers=5)
+        group = peer_group(target, coverage_list, min_peers=5)
         tickers = {c.ticker for c in group}
 
         # Must contain all 5 2-digit peers (cohort size >= 5)
@@ -229,7 +229,7 @@ class TestPeerGroupFormation:
         assert "O2" not in tickers
 
     def test_peer_group_contains_cohort_members(self):
-        """Peer group accurately includes matching universe cohort members."""
+        """Peer group accurately includes matching coverage_list cohort members."""
         target = make_company("SELF", sic=3571)
         peers = [
             make_company("PEER1", sic=3570),
@@ -238,8 +238,8 @@ class TestPeerGroupFormation:
             make_company("PEER4", sic=3574),
             make_company("PEER5", sic=3575),
         ]
-        universe = [target] + peers
-        group = peer_group(target, universe, min_peers=5)
+        coverage_list = [target] + peers
+        group = peer_group(target, coverage_list, min_peers=5)
         tickers = {c.ticker for c in group}
         assert {"PEER1", "PEER2", "PEER3", "PEER4", "PEER5"}.issubset(tickers)
 
@@ -260,9 +260,9 @@ class TestPeerGroupFormation:
             make_company("D1", sic=2834),
             make_company("D2", sic=3571),
         ]
-        universe = [target] + peers_73 + peers_1digit + diff_1digit
+        coverage_list = [target] + peers_73 + peers_1digit + diff_1digit
 
-        group = peer_group(target, universe, min_peers=5)
+        group = peer_group(target, coverage_list, min_peers=5)
         tickers = {c.ticker for c in group}
 
         # Should widen to 1-digit SIC 7 (contains P1-P6)
@@ -279,41 +279,41 @@ class TestPeerGroupFormation:
         peers_35 = [make_company(f"P{i}", sic=3570 + i) for i in range(4)]
         # Other peers in 1-digit 3 (e.g. 36xx)
         peers_36 = [make_company(f"O{i}", sic=3600 + i) for i in range(5)]
-        universe = [target] + peers_35 + peers_36
+        coverage_list = [target] + peers_35 + peers_36
 
         # With min_peers=5, exactly 5 in 2-digit -> DO NOT widen
-        group_exact = peer_group(target, universe, min_peers=5)
+        group_exact = peer_group(target, coverage_list, min_peers=5)
         assert len(group_exact) == 5
         assert all(c.sic // 100 == 35 for c in group_exact)
 
         # With min_peers=6, 5 < 6 -> DOES widen to 1-digit SIC 3
-        group_widen = peer_group(target, universe, min_peers=6)
+        group_widen = peer_group(target, coverage_list, min_peers=6)
         assert len(group_widen) == 10
         assert all(c.sic // 1000 == 3 for c in group_widen)
 
     def test_peer_group_isolated_company_no_peers(self):
         """Completely isolated company (0 peers in 2-digit and 1-digit) handles gracefully without IndexError."""
         target = make_company("ISOLATED", sic=9999)
-        universe = [
+        coverage_list = [
             target,
             make_company("A", sic=1000),
             make_company("B", sic=2000),
             make_company("C", sic=3000),
         ]
         # Must return list without IndexError or unhandled exceptions
-        group = peer_group(target, universe, min_peers=5)
+        group = peer_group(target, coverage_list, min_peers=5)
         assert isinstance(group, list)
         # All members must be non-financial
         assert all(not is_financial(c.sic) for c in group)
 
-    def test_peer_group_empty_universe(self):
-        """Empty universe returns [] without crashing."""
+    def test_peer_group_empty_coverage_list(self):
+        """Empty coverage_list returns [] without crashing."""
         target = make_company("LONE", sic=7372)
         group = peer_group(target, [], min_peers=5)
         assert group == []
 
-    def test_peer_group_only_target_in_universe(self):
-        """Universe containing only the target returns list without crashing."""
+    def test_peer_group_only_target_in_coverage_list(self):
+        """CoverageList containing only the target returns list without crashing."""
         target = make_company("SOLO", sic=7372)
         group = peer_group(target, [target], min_peers=5)
         assert isinstance(group, list)
@@ -321,32 +321,32 @@ class TestPeerGroupFormation:
     def test_peer_group_custom_min_peers(self):
         """min_peers=1, min_peers=3, min_peers=0 handled cleanly."""
         target = make_company("TGT", sic=7372)
-        universe = [
+        coverage_list = [
             target,
             make_company("P1", sic=7370),
             make_company("P2", sic=7200),
         ]
         # min_peers=1 -> 2-digit SIC matches TGT and P1
-        g1 = peer_group(target, universe, min_peers=1)
+        g1 = peer_group(target, coverage_list, min_peers=1)
         assert len(g1) >= 1
         assert any(c.ticker == "P1" for c in g1)
 
         # min_peers=3 -> widens to 1-digit SIC 7 -> 3 companies
-        g3 = peer_group(target, universe, min_peers=3)
+        g3 = peer_group(target, coverage_list, min_peers=3)
         assert len(g3) == 3
         assert {c.ticker for c in g3} == {"TGT", "P1", "P2"}
 
     def test_peer_group_financial_institutions_strictly_excluded(self):
         """Financial institutions (SIC 6000-6799) are never included in peer group."""
         target = make_company("TECH", sic=7372)
-        universe = [
+        coverage_list = [
             target,
             make_company("P1", sic=7370),
             make_company("BANK1", sic=6021),
             make_company("BANK2", sic=6211),
             make_company("INSUR", sic=6331),
         ]
-        group = peer_group(target, universe, min_peers=10)
+        group = peer_group(target, coverage_list, min_peers=10)
         assert all(not is_financial(c.sic) for c in group)
         tickers = {c.ticker for c in group}
         assert "BANK1" not in tickers
@@ -357,13 +357,13 @@ class TestPeerGroupFormation:
     def test_peer_group_unusual_sic_codes(self, sic_val: int):
         """3-digit, 2-digit, 1-digit, zero, and negative SIC codes must not throw IndexError."""
         target = make_company("ODD", sic=sic_val)
-        universe = [
+        coverage_list = [
             target,
             make_company("M1", sic=sic_val),
             make_company("M2", sic=1234),
         ]
         # Should execute safely without string slice IndexErrors or exceptions
-        group = peer_group(target, universe, min_peers=5)
+        group = peer_group(target, coverage_list, min_peers=5)
         assert isinstance(group, list)
 
 
@@ -647,10 +647,10 @@ class TestPeerTableStorageAndCache:
     def test_peer_stats_missing_fiscal_year_safe_fallback(self):
         """peer_stats for missing fiscal year returns dictionary of PeerStats or empty dict."""
         target = make_company("AAPL", 3571)
-        universe = [target]
+        coverage_list = [target]
         table = PeerTable({"AAPL": {2024: {"gross_margin": 0.45}}})
 
-        res = peer_stats("AAPL", 1800, table, universe)
+        res = peer_stats("AAPL", 1800, table, coverage_list)
         assert isinstance(res, dict)
 
 

@@ -17,18 +17,18 @@ import statistics
 from typing import Any
 
 from fin_analyzer.analytics.ratios import RATIO_DEFS
-from fin_analyzer.edgar.universe import Company, is_financial, load_universe
+from fin_analyzer.edgar.coverage_list import Company, is_financial, load_coverage_list
 from fin_analyzer.storage.cache import Cache
 
 PEER_TABLE_CACHE_KEY = "peer_table_ratios"
 
 
-def _find_universe_path() -> Path:
-    """Resolve path to resources/universe.csv."""
+def _find_coverage_list_path() -> Path:
+    """Resolve path to resources/coverage_list.csv."""
     candidates = [
-        Path(__file__).resolve().parents[3] / "resources" / "universe.csv",
-        Path("resources/universe.csv"),
-        Path("backend/resources/universe.csv"),
+        Path(__file__).resolve().parents[3] / "resources" / "coverage_list.csv",
+        Path("resources/coverage_list.csv"),
+        Path("backend/resources/coverage_list.csv"),
     ]
     for p in candidates:
         if p.is_file():
@@ -102,19 +102,19 @@ class PeerTable:
 
 def peer_group(
     company: Company,
-    universe: list[Company],
+    coverage_list: list[Company],
     min_peers: int = 5,
 ) -> list[Company]:
     """Resolve peer cohort companies for a given company.
 
     Matching rule (§3 D7):
-    - Filter universe for non-financial companies with same 2-digit SIC:
+    - Filter coverage_list for non-financial companies with same 2-digit SIC:
       `c.sic // 100 == company.sic // 100`.
     - If `len(matches) < min_peers`, widen to same 1-digit SIC:
       `c.sic // 1000 == company.sic // 1000`.
-    - If still `< min_peers`, fall back to all non-financial companies in universe.
+    - If still `< min_peers`, fall back to all non-financial companies in coverage_list.
     """
-    non_fin = [c for c in universe if not is_financial(c.sic)]
+    non_fin = [c for c in coverage_list if not is_financial(c.sic)]
 
     # 1. Same 2-digit SIC
     matches = [c for c in non_fin if (c.sic // 100) == (company.sic // 100)]
@@ -153,29 +153,29 @@ def peer_stats(
     ticker: str,
     fy: int,
     table: PeerTable,
-    universe: list[Company] | None = None,
+    coverage_list: list[Company] | None = None,
 ) -> dict[str, PeerStat]:
     """Calculate cross-sectional peer median and percentile ranks for all available ratios.
 
     Algorithm:
-    1. Find target company in universe.
+    1. Find target company in coverage_list.
     2. Determine peer group using SIC-matching rules.
     3. Gather valid float values for each ratio across peer group (excluding None, NaN).
     4. Calculate median value.
     5. Calculate percentile rank for target value if present.
     6. Return mapping of ratio_id -> PeerStat.
     """
-    if universe is None:
-        universe_path = _find_universe_path()
-        universe = load_universe(universe_path)
+    if coverage_list is None:
+        coverage_list_path = _find_coverage_list_path()
+        coverage_list = load_coverage_list(coverage_list_path)
 
     clean_ticker = ticker.strip().upper()
-    matches = [c for c in universe if c.ticker.upper() == clean_ticker]
+    matches = [c for c in coverage_list if c.ticker.upper() == clean_ticker]
     if not matches:
-        raise ValueError(f"Company '{ticker}' not found in universe")
+        raise ValueError(f"Company '{ticker}' not found in coverage_list")
     target_company = matches[0]
 
-    peers = peer_group(target_company, universe)
+    peers = peer_group(target_company, coverage_list)
     target_ratios = table.get_ratios(clean_ticker, fy)
 
     # Determine ratio keys to evaluate:

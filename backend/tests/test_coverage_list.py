@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 import respx
 from fin_analyzer.edgar.http import SecClient
-from fin_analyzer.edgar.universe import Company, find_company, is_financial, load_universe
+from fin_analyzer.edgar.coverage_list import Company, find_company, is_financial, load_coverage_list
 from fin_analyzer.storage.cache import Cache
-from scripts.build_universe import build_universe, fetch_ticker_to_cik, load_snapshot_companies, main
+from scripts.build_coverage_list import build_coverage_list, fetch_ticker_to_cik, load_snapshot_companies, main
 
 
 def test_is_financial_bounds():
@@ -46,7 +46,7 @@ def test_company_frozen():
         company.sic = 6021  # type: ignore[misc]
 
 
-def test_load_universe_excludes_financials(tmp_path: Path):
+def test_load_coverage_list_excludes_financials(tmp_path: Path):
     csv_content = """ticker,cik,name,sic,sic_description
 AAPL,320193,Apple Inc.,3571,Electronic Computers
 JPM,19617,JPMorgan Chase & Co.,6021,National Commercial Banks
@@ -54,18 +54,18 @@ MSFT,789019,Microsoft Corp,7372,Services-Prepackaged Software
 GS,886982,Goldman Sachs Group Inc,6211,Security Brokers & Dealers
 WMT,104169,Walmart Inc.,5331,Retail-Variety Stores
 """
-    csv_file = tmp_path / "test_universe.csv"
+    csv_file = tmp_path / "test_coverage_list.csv"
     csv_file.write_text(csv_content, encoding="utf-8")
 
-    universe = load_universe(csv_file)
+    coverage_list = load_coverage_list(csv_file)
 
-    tickers = [c.ticker for c in universe]
+    tickers = [c.ticker for c in coverage_list]
     assert tickers == ["AAPL", "MSFT", "WMT"]
     assert "JPM" not in tickers
     assert "GS" not in tickers
 
     # Verify Company attributes parsed cleanly
-    aapl = universe[0]
+    aapl = coverage_list[0]
     assert aapl.ticker == "AAPL"
     assert aapl.cik == 320193
     assert aapl.name == "Apple Inc."
@@ -73,15 +73,15 @@ WMT,104169,Walmart Inc.,5331,Retail-Variety Stores
     assert aapl.sic_description == "Electronic Computers"
 
 
-def test_load_universe_robustness(tmp_path: Path):
+def test_load_coverage_list_robustness(tmp_path: Path):
     # Test path as str, whitespace around fields, UTF-8 BOM
     csv_content = "\ufeffticker, cik , name , sic , sic_description \n" "  NVDA , 1045810 , NVIDIA Corp , 3674 , Semiconductors \n"
     csv_file = tmp_path / "robust.csv"
     csv_file.write_text(csv_content, encoding="utf-8")
 
-    universe = load_universe(str(csv_file))
-    assert len(universe) == 1
-    nvda = universe[0]
+    coverage_list = load_coverage_list(str(csv_file))
+    assert len(coverage_list) == 1
+    nvda = coverage_list[0]
     assert nvda.ticker == "NVDA"
     assert nvda.cik == 1045810
     assert nvda.name == "NVIDIA Corp"
@@ -89,13 +89,13 @@ def test_load_universe_robustness(tmp_path: Path):
     assert nvda.sic_description == "Semiconductors"
 
 
-def test_load_universe_file_not_found():
+def test_load_coverage_list_file_not_found():
     with pytest.raises(FileNotFoundError):
-        load_universe("non_existent_file.csv")
+        load_coverage_list("non_existent_file.csv")
 
 
 def test_find_company_by_ticker_and_name():
-    universe = [
+    coverage_list = [
         Company("AAPL", 320193, "Apple Inc.", 3571, "Electronic Computers"),
         Company("MSFT", 789019, "Microsoft Corporation", 7372, "Services-Prepackaged Software"),
         Company("AMD", 2488, "Advanced Micro Devices Inc.", 3674, "Semiconductors"),
@@ -104,21 +104,21 @@ def test_find_company_by_ticker_and_name():
     ]
 
     # "aap" -> AAPL is ticker prefix
-    results = find_company("aap", universe)
+    results = find_company("aap", coverage_list)
     assert len(results) >= 1
     assert results[0].ticker == "AAPL"
 
     # "micro" -> MSFT (prefix on name) comes before AMD (substring in name)
-    results_micro = find_company("micro", universe)
+    results_micro = find_company("micro", coverage_list)
     tickers_micro = [c.ticker for c in results_micro]
     assert tickers_micro == ["MSFT", "AMD"]
 
     # Case insensitivity
-    assert find_company("MsFt", universe)[0].ticker == "MSFT"
-    assert find_company("aApL", universe)[0].ticker == "AAPL"
+    assert find_company("MsFt", coverage_list)[0].ticker == "MSFT"
+    assert find_company("aApL", coverage_list)[0].ticker == "AAPL"
 
     # Exact ticker match beats prefix
-    results_a = find_company("a", universe)
+    results_a = find_company("a", coverage_list)
     assert results_a[0].ticker == "A"  # Exact ticker match first
     # Followed by prefix tickers AAPL, AMD, AMAT
     prefix_tickers = [c.ticker for c in results_a[1:4]]
@@ -134,8 +134,8 @@ def test_find_company_all_ranking_tiers():
     4. Name prefix match
     5. Name substring match
     """
-    universe = [
-        # In universe in reverse/scrambled order to test ranking precedence
+    coverage_list = [
+        # In coverage_list in reverse/scrambled order to test ranking precedence
         Company("YYY", 105, "Bobcat Holdings Inc.", 1000, "Diversified"),  # Name substring: "cat"
         Company("ZZZ", 104, "Cat Tracking Corp.", 1000, "Logistics"),  # Name prefix: "Cat"
         Company("ACAT", 103, "Arctic Power Corp.", 1000, "Motors"),  # Ticker substring: "CAT"
@@ -143,42 +143,42 @@ def test_find_company_all_ranking_tiers():
         Company("CAT", 101, "Caterpillar Inc.", 3531, "Machinery"),  # Exact ticker: "CAT"
     ]
 
-    results = find_company("cat", universe)
+    results = find_company("cat", coverage_list)
     tickers = [c.ticker for c in results]
     assert tickers == ["CAT", "CATH", "ACAT", "ZZZ", "YYY"]
 
 
 def test_find_company_empty_or_whitespace():
-    universe = [Company("AAPL", 320193, "Apple Inc.", 3571, "Electronic Computers")]
-    assert find_company("", universe) == []
-    assert find_company("   ", universe) == []
-    assert find_company("\t\n", universe) == []
+    coverage_list = [Company("AAPL", 320193, "Apple Inc.", 3571, "Electronic Computers")]
+    assert find_company("", coverage_list) == []
+    assert find_company("   ", coverage_list) == []
+    assert find_company("\t\n", coverage_list) == []
 
 
 def test_find_company_regex_special_characters():
-    universe = [
+    coverage_list = [
         Company("AAPL", 320193, "Apple (Inc.) [US]", 3571, "Electronic Computers"),
         Company("TEST", 999999, "Special *+?^$ Company", 1000, "Mining"),
     ]
     # Regex characters should not crash and should search literal substrings
-    assert find_company("(", universe)[0].ticker == "AAPL"
-    assert find_company("[US]", universe)[0].ticker == "AAPL"
-    assert find_company("*+?", universe)[0].ticker == "TEST"
-    assert find_company("^$", universe)[0].ticker == "TEST"
+    assert find_company("(", coverage_list)[0].ticker == "AAPL"
+    assert find_company("[US]", coverage_list)[0].ticker == "AAPL"
+    assert find_company("*+?", coverage_list)[0].ticker == "TEST"
+    assert find_company("^$", coverage_list)[0].ticker == "TEST"
 
 
-def test_load_real_resources_universe():
+def test_load_real_resources_coverage_list():
     resources_dir = Path(__file__).resolve().parent.parent / "resources"
-    universe_path = resources_dir / "universe.csv"
-    assert universe_path.exists(), "universe.csv should exist in resources"
+    coverage_list_path = resources_dir / "coverage_list.csv"
+    assert coverage_list_path.exists(), "coverage_list.csv should exist in resources"
 
-    universe = load_universe(universe_path)
-    assert len(universe) >= 50
-    # Confirm no financial companies exist in the universe
-    for company in universe:
+    coverage_list = load_coverage_list(coverage_list_path)
+    assert len(coverage_list) >= 50
+    # Confirm no financial companies exist in the coverage_list
+    for company in coverage_list:
         assert not is_financial(company.sic), f"{company.ticker} has financial SIC {company.sic}"
 
-    tickers = {c.ticker for c in universe}
+    tickers = {c.ticker for c in coverage_list}
     assert "AAPL" in tickers
     assert "MSFT" in tickers
     assert "NVDA" in tickers
@@ -187,13 +187,13 @@ def test_load_real_resources_universe():
 
 
 @respx.mock
-def test_build_universe_script(tmp_path: Path):
+def test_build_coverage_list_script(tmp_path: Path):
     snapshot_csv = tmp_path / "test_snapshot.csv"
     snapshot_csv.write_text(
         "ticker,name\nAAPL,Apple Inc.\nMSFT,Microsoft Corp.\nJPM,JPMorgan Chase & Co.\n",
         encoding="utf-8",
     )
-    output_csv = tmp_path / "output_universe.csv"
+    output_csv = tmp_path / "output_coverage_list.csv"
     cache = Cache(tmp_path / "cache.sqlite")
 
     sec_tickers_data = {
@@ -220,7 +220,7 @@ def test_build_universe_script(tmp_path: Path):
 
     with SecClient(user_agent="TestAgent test@test.com", cache=cache) as client:
         # Test dry-run
-        records = build_universe(
+        records = build_coverage_list(
             snapshot_path=snapshot_csv,
             output_path=output_csv,
             client=client,
@@ -230,7 +230,7 @@ def test_build_universe_script(tmp_path: Path):
         assert not output_csv.exists()
 
         # Test limit
-        records_limit = build_universe(
+        records_limit = build_coverage_list(
             snapshot_path=snapshot_csv,
             output_path=output_csv,
             client=client,
@@ -241,7 +241,7 @@ def test_build_universe_script(tmp_path: Path):
         assert records_limit[0]["ticker"] == "AAPL"
 
         # Test full run with writing output
-        records_full = build_universe(
+        records_full = build_coverage_list(
             snapshot_path=snapshot_csv,
             output_path=output_csv,
             client=client,
@@ -249,14 +249,14 @@ def test_build_universe_script(tmp_path: Path):
         assert len(records_full) == 2
         assert output_csv.exists()
 
-        loaded = load_universe(output_csv)
+        loaded = load_coverage_list(output_csv)
         assert len(loaded) == 2
         assert [c.ticker for c in loaded] == ["AAPL", "MSFT"]
         assert loaded[1].sic == 7372
 
 
 @respx.mock
-def test_build_universe_cli_main(tmp_path: Path):
+def test_build_coverage_list_cli_main(tmp_path: Path):
     snapshot_csv = tmp_path / "cli_snapshot.csv"
     snapshot_csv.write_text("ticker,name\nAAPL,Apple Inc.\n", encoding="utf-8")
     output_csv = tmp_path / "cli_output.csv"
@@ -272,6 +272,6 @@ def test_build_universe_cli_main(tmp_path: Path):
     exit_code = main(["--input", str(snapshot_csv), "--output", str(output_csv), "--limit", "1"])
     assert exit_code == 0
     assert output_csv.exists()
-    loaded = load_universe(output_csv)
+    loaded = load_coverage_list(output_csv)
     assert len(loaded) == 1
     assert loaded[0].ticker == "AAPL"

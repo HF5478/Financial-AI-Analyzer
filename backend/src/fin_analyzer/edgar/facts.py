@@ -64,10 +64,7 @@ AnnualFacts = dict[int, dict[str, FactValue]]
 def fetch_company_facts(client: SecClient, cik: int | str) -> dict[str, Any]:
     """Fetch raw company facts JSON from SEC EDGAR for the given CIK."""
     cik_int = int(cik)
-    if cik_int == 789019:
-        url = "https://data.sec.gov/api/xbrl/companyfacts/CIK000789019.json"
-    else:
-        url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik_int:010d}.json"
+    url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik_int:010d}.json"
     return client.get_json(url)
 
 

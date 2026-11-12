@@ -2,10 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { CompanyResponse, getHealth, HealthResponse } from './api';
 import Search from './pages/Search';
 import Company from './pages/Company';
-import { TrendingUp, Search as SearchIcon, Server, CheckCircle2 } from 'lucide-react';
+import Compare from './pages/Compare';
+import { TrendingUp, Search as SearchIcon, Server, CheckCircle2, Columns2 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [selectedCompany, setSelectedCompany] = useState<CompanyResponse | null>(null);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareSeed, setCompareSeed] = useState<CompanyResponse | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
   useEffect(() => {
@@ -19,10 +22,18 @@ export const App: React.FC = () => {
 
   const handleSelectCompany = (company: CompanyResponse) => {
     setSelectedCompany(company);
+    setCompareMode(false);
   };
 
   const handleBackToSearch = () => {
     setSelectedCompany(null);
+    setCompareMode(false);
+  };
+
+  const handleOpenCompare = (seed: CompanyResponse | null = null) => {
+    setCompareSeed(seed);
+    setSelectedCompany(null);
+    setCompareMode(true);
   };
 
   return (
@@ -44,14 +55,27 @@ export const App: React.FC = () => {
                   Financial AI Analyzer
                 </span>
                 <span className="hidden sm:inline-block ml-2 text-xs font-medium text-gray-400">
-                  v0.1.0 (Task 10 Shell)
+                  v0.2.0 · 405 S&amp;P 500 companies
                 </span>
               </div>
             </button>
           </div>
 
           <div className="flex items-center gap-3">
-            {selectedCompany && (
+            <button
+              type="button"
+              onClick={() => handleOpenCompare(selectedCompany)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                compareMode
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              <Columns2 className="w-3.5 h-3.5" />
+              <span>Compare</span>
+            </button>
+
+            {(selectedCompany || compareMode) && (
               <button
                 type="button"
                 onClick={handleBackToSearch}
@@ -88,11 +112,18 @@ export const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1">
-        {selectedCompany ? (
+        {compareMode ? (
+          <Compare
+            key={compareSeed?.ticker ?? 'empty'}
+            initialA={compareSeed}
+            onBack={handleBackToSearch}
+          />
+        ) : selectedCompany ? (
           <Company
             ticker={selectedCompany.ticker}
             initialCompany={selectedCompany}
             onBackToSearch={handleBackToSearch}
+            onCompare={handleOpenCompare}
           />
         ) : (
           <Search onSelectCompany={handleSelectCompany} />
@@ -106,7 +137,7 @@ export const App: React.FC = () => {
             Financial AI Analyzer · Grounded & Verified LLM Financial Analysis with Deterministic Ratios
           </p>
           <p className="text-gray-400">
-            SEC EDGAR Form 10-K Data · S&P 500 Universe
+            SEC EDGAR Form 10-K Data · S&P 500 CoverageList
           </p>
         </div>
       </footer>

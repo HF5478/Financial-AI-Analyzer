@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and cache cross-sectional peer ratio table for tracked universe."""
+"""Build and cache cross-sectional peer ratio table for tracked coverage_list."""
 
 import argparse
 import logging
@@ -7,33 +7,33 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from fin_analyzer.analytics.peers import PeerTable, _find_universe_path
+from fin_analyzer.analytics.peers import PeerTable, _find_coverage_list_path
 from fin_analyzer.analytics.ratios import compute_ratios
 from fin_analyzer.config import get_settings
 from fin_analyzer.edgar.facts import align_annual_facts, fetch_company_facts
 from fin_analyzer.edgar.http import SecClient
-from fin_analyzer.edgar.universe import Company, load_universe
+from fin_analyzer.edgar.coverage_list import Company, load_coverage_list
 from fin_analyzer.storage.cache import Cache
 
 logger = logging.getLogger(__name__)
 
 
 def build_peer_table(
-    universe_path: Path | str | None = None,
+    coverage_list_path: Path | str | None = None,
     cache_db: Path | str | None = None,
     limit: int | None = None,
     client: SecClient | None = None,
 ) -> PeerTable:
-    """Load universe, compute ratios for all companies and years, and cache PeerTable."""
+    """Load coverage_list, compute ratios for all companies and years, and cache PeerTable."""
     settings = get_settings()
-    path = Path(universe_path) if universe_path else _find_universe_path()
+    path = Path(coverage_list_path) if coverage_list_path else _find_coverage_list_path()
     db_path = Path(cache_db) if cache_db else settings.cache_db
 
-    logger.info("Loading universe from %s", path)
-    universe = load_universe(path)
+    logger.info("Loading coverage_list from %s", path)
+    coverage_list = load_coverage_list(path)
     if limit is not None and limit > 0:
-        logger.info("Limiting universe to %d companies", limit)
-        universe = universe[:limit]
+        logger.info("Limiting coverage_list to %d companies", limit)
+        coverage_list = coverage_list[:limit]
 
     cache = Cache(db_path)
     close_client = False
@@ -44,8 +44,8 @@ def build_peer_table(
     data: dict[str, dict[int, dict[str, float | None]]] = {}
 
     try:
-        total = len(universe)
-        for idx, company in enumerate(universe, start=1):
+        total = len(coverage_list)
+        for idx, company in enumerate(coverage_list, start=1):
             ticker = company.ticker.upper()
             logger.info("[%d/%d] Fetching facts and computing ratios for %s (CIK %010d)", idx, total, ticker, company.cik)
             try:
@@ -76,7 +76,7 @@ def build_peer_table(
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for building peer table."""
     parser = argparse.ArgumentParser(description="Precompute and cache peer ratio table")
-    parser.add_argument("--universe", "-u", default=None, help="Path to universe.csv")
+    parser.add_argument("--coverage_list", "-u", default=None, help="Path to coverage_list.csv")
     parser.add_argument("--cache-db", "-c", default=None, help="Path to SQLite cache DB")
     parser.add_argument("--limit", "-l", type=int, default=None, help="Limit number of companies processed")
     parser.add_argument("--verbose", "-v", action="store_true", help="Enable debug logging")
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         build_peer_table(
-            universe_path=args.universe,
+            coverage_list_path=args.coverage_list,
             cache_db=args.cache_db,
             limit=args.limit,
         )

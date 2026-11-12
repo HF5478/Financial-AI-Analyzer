@@ -26,7 +26,7 @@ from fin_analyzer.analytics import compute_ratios
 from fin_analyzer.analytics.ratios import RatioValue
 from fin_analyzer.edgar import align_annual_facts
 from fin_analyzer.edgar.facts import FactValue
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.ledger import (
     Ledger,
     LedgerEntry,

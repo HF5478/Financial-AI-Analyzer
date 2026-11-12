@@ -77,7 +77,7 @@ except ImportError as _err:
 
 from fin_analyzer.analytics.ratios import RatioValue, compute_ratios
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue, align_annual_facts
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 

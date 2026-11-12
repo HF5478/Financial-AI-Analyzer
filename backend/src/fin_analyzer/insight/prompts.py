@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from fin_analyzer.edgar.facts import FactValue
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.ledger import LedgerEntry
 from fin_analyzer.insight.retrieval import Excerpt
 from fin_analyzer.insight.sections import Section

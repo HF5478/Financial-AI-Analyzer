@@ -5,7 +5,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Company:
-    """Immutable representation of a tracked company in the universe."""
+    """Immutable representation of a tracked company in the coverage_list."""
 
     ticker: str
     cik: int
@@ -23,11 +23,11 @@ def is_financial(sic: int) -> bool:
     return 6000 <= sic_val <= 6799
 
 
-def load_universe(path: Path | str) -> list[Company]:
+def load_coverage_list(path: Path | str) -> list[Company]:
     """Read company records from CSV, excluding financial institutions."""
     file_path = Path(path)
     if not file_path.is_file():
-        raise FileNotFoundError(f"Universe file not found: {file_path}")
+        raise FileNotFoundError(f"CoverageList file not found: {file_path}")
 
     companies: list[Company] = []
     with file_path.open(mode="r", encoding="utf-8-sig", newline="") as f:
@@ -68,8 +68,8 @@ def load_universe(path: Path | str) -> list[Company]:
     return companies
 
 
-def find_company(query: str, universe: list[Company]) -> list[Company]:
-    """Search universe by ticker or name with 5-tier ranking.
+def find_company(query: str, coverage_list: list[Company]) -> list[Company]:
+    """Search coverage_list by ticker or name with 5-tier ranking.
 
     Ranking requirement:
     1. Exact ticker match (case-insensitive)
@@ -89,7 +89,7 @@ def find_company(query: str, universe: list[Company]) -> list[Company]:
     prefix_name: list[Company] = []
     sub_name: list[Company] = []
 
-    for company in universe:
+    for company in coverage_list:
         t = company.ticker.lower()
         n = company.name.lower()
 

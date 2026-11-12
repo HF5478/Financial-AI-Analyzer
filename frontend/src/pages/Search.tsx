@@ -134,7 +134,7 @@ export const Search: React.FC<SearchProps> = ({ onSelectCompany, className = '' 
           <div className="mt-4 p-8 bg-white rounded-xl border border-gray-200 text-center">
             <p className="text-gray-600 font-medium">No tracked companies matched "{query}".</p>
             <p className="text-xs text-gray-400 mt-1">
-              Universe covers non-financial S&P 500 companies (excluding SIC 6000–6799).
+              CoverageList covers non-financial S&P 500 companies (excluding SIC 6000–6799).
             </p>
           </div>
         )}

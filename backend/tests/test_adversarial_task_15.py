@@ -53,7 +53,7 @@ from fastapi.testclient import TestClient
 from fin_analyzer.api.main import app
 from fin_analyzer.api.schemas import SectionReportResponse
 from fin_analyzer.config import Settings
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.guard import GuardResult
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry
 from fin_analyzer.insight.llm import BackendUnavailable, LLMClient, LLMResult

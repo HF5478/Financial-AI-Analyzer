@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, RefreshCw, AlertCircle, FileText, Activity, Users, ShieldAlert, BarChart3 } from 'lucide-react';
+import { ArrowLeft, RefreshCw, AlertCircle, FileText, Activity, Users, ShieldAlert, BarChart3, MessageSquare } from 'lucide-react';
 import { CompanyFinancialsResponse, CompanyResponse, getFinancials, getAnalysis, AnalysisResponse } from '../api';
 import Disclaimer from '../components/Disclaimer';
 import BackendSelector, { BackendType } from '../components/BackendSelector';
@@ -10,21 +10,24 @@ import HealthScores from '../components/HealthScores';
 import PeerBenchmarking from '../components/PeerBenchmarking';
 import RedFlags from '../components/RedFlags';
 import ReportView from '../components/ReportView';
+import ChatPanel from '../components/ChatPanel';
 import ToneAnalysis from '../components/ToneAnalysis';
 
 interface CompanyProps {
   ticker: string;
   initialCompany?: CompanyResponse | null;
   onBackToSearch: () => void;
+  onCompare?: (company: CompanyResponse) => void;
   className?: string;
 }
 
-type TabKey = 'overview' | 'ratios' | 'health' | 'peers' | 'flags' | 'report';
+type TabKey = 'overview' | 'ratios' | 'health' | 'peers' | 'flags' | 'report' | 'chat';
 
 export const Company: React.FC<CompanyProps> = ({
   ticker,
   initialCompany,
   onBackToSearch,
+  onCompare,
   className = '',
 }) => {
   const [financials, setFinancials] = useState<CompanyFinancialsResponse | null>(null);
@@ -113,6 +116,7 @@ export const Company: React.FC<CompanyProps> = ({
     { key: 'peers', label: 'Peers', icon: Users },
     { key: 'flags', label: 'Red Flags', icon: AlertCircle },
     { key: 'report', label: 'AI Report', icon: FileText },
+    { key: 'chat', label: 'Chat', icon: MessageSquare },
   ];
 
   return (
@@ -153,6 +157,20 @@ export const Company: React.FC<CompanyProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {onCompare && (
+              <button
+                type="button"
+                onClick={() =>
+                  onCompare(
+                    initialCompany ?? { ticker, name: companyName, cik: 0, sic: 0, sic_description: '' },
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors"
+              >
+                Compare with…
+              </button>
+            )}
+
             {/* Fiscal Year Selector */}
             {fiscalYears.length > 0 && (
               <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1.5">
@@ -308,6 +326,11 @@ export const Company: React.FC<CompanyProps> = ({
               backend={backend}
               judge={judge}
             />
+          )}
+
+          {/* TAB 7: Chat */}
+          {activeTab === 'chat' && (
+            <ChatPanel ticker={ticker} fy={activeFy} backend={backend} />
           )}
         </div>
       )}

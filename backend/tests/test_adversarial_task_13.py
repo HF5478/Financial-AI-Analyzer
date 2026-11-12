@@ -66,7 +66,7 @@ from fin_analyzer.analytics.scores import ScoreResult, compute_scores
 from fin_analyzer.api.main import app
 from fin_analyzer.api.schemas import AnalysisResponse
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue, align_annual_facts
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.ledger import build_ledger
 
 

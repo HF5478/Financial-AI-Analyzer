@@ -11,7 +11,7 @@ from fin_analyzer.analytics.flags import RedFlag, detect_flags
 from fin_analyzer.analytics.ratios import RatioValue
 from fin_analyzer.analytics.scores import ScoreResult
 from fin_analyzer.edgar.facts import FactValue
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.ledger import build_ledger
 
 

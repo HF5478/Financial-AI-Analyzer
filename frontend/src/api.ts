@@ -193,3 +193,34 @@ export async function getHealth(): Promise<HealthResponse> {
   const res = await fetch(url);
   return handleResponse<HealthResponse>(res);
 }
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatRequest {
+  question: string;
+  fy: number;
+  backend: "local" | "openrouter";
+  history?: ChatTurn[];
+}
+
+export interface ChatResponse {
+  answer: string;
+  mentions: MentionResponse[];
+  unsupported_rate: number | null;
+  model: string;
+  latency_s: number;
+  cited_ids: string[];
+}
+
+export async function chatWithCompany(ticker: string, body: ChatRequest): Promise<ChatResponse> {
+  const url = `${API_BASE}/companies/${encodeURIComponent(ticker)}/chat`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return handleResponse<ChatResponse>(res);
+}

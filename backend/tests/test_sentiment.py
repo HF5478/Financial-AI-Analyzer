@@ -27,7 +27,7 @@ from fin_analyzer.analytics.sentiment import (
     tone,
 )
 from fin_analyzer.edgar.facts import FactValue
-from fin_analyzer.edgar.universe import Company
+from fin_analyzer.edgar.coverage_list import Company
 from fin_analyzer.insight.ledger import build_ledger
 
 
