@@ -198,6 +198,13 @@ class LLMClient:
         if self.backend_name == "gemini":
             kwargs["reasoning_effort"] = "low"
             kwargs["max_tokens"] = max(int(kwargs.get("max_tokens") or 0), 8192)
+        elif self.backend_name == "openrouter":
+            # Hosted reasoning models spend hidden tokens against max_tokens and can return an
+            # empty answer when the budget runs out: keep reasoning short and leave headroom.
+            extra = dict(kwargs.get("extra_body") or {})
+            extra.setdefault("reasoning", {"effort": "low"})
+            kwargs["extra_body"] = extra
+            kwargs["max_tokens"] = max(int(kwargs.get("max_tokens") or 0), 8192)
 
     def ping(self, timeout_s: float = 5.0) -> bool:
         """Probe whether the backend is reachable."""

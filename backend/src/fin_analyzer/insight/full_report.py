@@ -295,6 +295,10 @@ def generate_full_report(
     result = writer_client.complete(messages, max_tokens=FULL_REPORT_MAX_TOKENS)
     markdown = result.text.strip()
     if not markdown:
+        # Hosted reasoning models occasionally return an empty answer; one retry usually succeeds.
+        result = writer_client.complete(messages, max_tokens=FULL_REPORT_MAX_TOKENS)
+        markdown = result.text.strip()
+    if not markdown:
         # Never cache or show an empty report: surface it as a retryable backend error.
         raise BackendUnavailable(backend, "the model returned an empty response; please try again")
 
