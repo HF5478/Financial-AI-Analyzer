@@ -52,6 +52,20 @@ sga:
   concepts:
     - SellingGeneralAndAdministrativeExpense
 
+# Components used to derive sga when a company reports G&A and selling/marketing separately.
+g_and_a:
+  type: flow
+  unit: USD
+  concepts:
+    - GeneralAndAdministrativeExpense
+
+selling_marketing:
+  type: flow
+  unit: USD
+  concepts:
+    - SellingAndMarketingExpense
+    - MarketingAndAdvertisingExpense
+
 d_and_a:
   type: flow
   unit: USD
@@ -110,6 +124,9 @@ receivables:
   unit: USD
   concepts:
     - AccountsReceivableNetCurrent
+    - ReceivablesNetCurrent
+    - AccountsAndOtherReceivablesNetCurrent
+    - AccountsNotesAndLoansReceivableNetCurrent
 
 inventory:
   type: stock
@@ -129,6 +146,8 @@ long_term_debt:
   concepts:
     - LongTermDebtNoncurrent
     - LongTermDebt
+    - LongTermDebtAndCapitalLeaseObligations
+    - LongTermDebtAndCapitalLeaseObligationsNoncurrent
 
 operating_cash_flow:
   type: flow

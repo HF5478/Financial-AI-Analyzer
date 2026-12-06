@@ -61,7 +61,9 @@ def altman_z2(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
     """Calculate Altman Z''-Score (non-manufacturer book-equity version).
 
     Formula (§5.1):
-        Altman Z'' = 6.56*X1 + 3.26*X2 + 6.72*X3 + 1.05*X4
+        Altman Z'' = 3.25 + 6.56*X1 + 3.26*X2 + 6.72*X3 + 1.05*X4
+        (the +3.25 constant is part of the Altman emerging-market Z'' model; the
+        2.60 / 1.10 zone cut-offs below are defined for the score *with* it)
         X1 = (current_assets - current_liabilities) / total_assets
         X2 = retained_earnings / total_assets
         X3 = operating_income / total_assets
@@ -130,7 +132,7 @@ def altman_z2(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
     x3 = op / ta
     x4 = eq / tl
 
-    z = 6.56 * x1 + 3.26 * x2 + 6.72 * x3 + 1.05 * x4
+    z = 3.25 + 6.56 * x1 + 3.26 * x2 + 6.72 * x3 + 1.05 * x4
     val = round(z, 4)
 
     notes: list[str] = []
@@ -141,9 +143,9 @@ def altman_z2(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
             "buybacks rather than insolvency), which makes X4 (and often X2) "
             "negative; the Z'' distress zone is unreliable for this company."
         )
-    elif z > 2.60:
+    elif val > 2.60:
         label = "safe"
-    elif z >= 1.10:
+    elif val >= 1.10:
         label = "grey"
     else:
         label = "distress"
@@ -233,8 +235,10 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
         if cor_t is not None:
             gp_t = rev_t - cor_t
 
-    # Missing debt handled gracefully as 0.0
+    # Companies with no debt omit the tag entirely, so absence is treated as zero debt
+    # (and disclosed in the notes below) rather than failing the whole score.
     ltd_t = _get_item(t, "long_term_debt")
+    ltd_missing = ltd_t is None
     if ltd_t is None:
         ltd_t = 0.0
 
@@ -256,6 +260,7 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
             gp_p = rev_p - cor_p
 
     ltd_p = _get_item(p, "long_term_debt")
+    ltd_missing = ltd_missing or ltd_p is None
     if ltd_p is None:
         ltd_p = 0.0
 
@@ -283,6 +288,11 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
         )
 
     notes: list[str] = []
+    if ltd_missing:
+        notes.append(
+            "No long-term debt figure was reported for one or both years; it is treated "
+            "as zero, so the leverage signal may be a pass by default."
+        )
     if ta_pp is not None:
         # Piotroski (2000): beginning-of-year asset denominators.
         roa_t = ni_t / ta_p
@@ -341,9 +351,10 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
 
     score = int(sum(components.values()))
 
-    if score >= 7:
+    # Piotroski (2000): 8-9 = high (strong), 0-1 = low (weak).
+    if score >= 8:
         label = "strong"
-    elif score >= 4:
+    elif score >= 2:
         label = "moderate"
     else:
         label = "weak"
@@ -585,6 +596,18 @@ def beneish_m(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
                 "High sales growth (SGI > 1.20) is a known false-positive driver "
                 "of the Beneish M-Score; the model was fitted on 1982-1992 "
                 "manipulators. Treat this as a screen, not a verdict."
+            )
+
+        extreme = [
+            name
+            for name, v in (("DSRI", dsri), ("GMI", gmi), ("AQI", aqi), ("SGI", sgi), ("DEPI", depi), ("SGAI", sgai))
+            if v < 0.2 or v > 5
+        ]
+        if extreme:
+            notes.append(
+                f"Extreme component(s) {', '.join(extreme)} (outside 0.2-5x) can dominate the "
+                "score, typically after a revenue collapse, merger or restructuring; read the "
+                "result with caution."
             )
 
         components = {

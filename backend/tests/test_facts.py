@@ -43,10 +43,10 @@ def sec_client(mock_cache: Cache) -> SecClient:
 
 
 def test_load_concept_map_structure() -> None:
-    """Verify that load_concept_map loads the 31 canonical items with correct fields."""
+    """Verify that load_concept_map loads the 33 canonical items with correct fields."""
     cmap = load_concept_map()
     assert isinstance(cmap, dict)
-    assert len(cmap) == 31
+    assert len(cmap) == 33
 
     assert "revenue" in cmap
     assert cmap["revenue"]["type"] == "flow"

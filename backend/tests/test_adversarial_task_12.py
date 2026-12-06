@@ -363,7 +363,7 @@ class TestAltmanZ2Adversarial:
         })
         score = altman_z2(facts, 2024)
         assert score.status == "ok"
-        assert score.value == pytest.approx(4.348, rel=1e-4)
+        assert score.value == pytest.approx(7.598, rel=1e-4)
         assert score.label == "safe"
         assert score.name == "altman_z2"
 
@@ -396,7 +396,14 @@ class TestAltmanZ2Adversarial:
         # Let TA = 1000, TL = 1000, Equity = 1000 * (expected_z / 1.05)
         # WC = 0 (CA = 100, CL = 100)
         # RE = 0, EBIT = 0
-        x4 = expected_z / 1.05
+        # Z'' = 3.25 + 6.72*X3 + 1.05*X4 (X1 = X2 = 0). Positive-equity targets use X3 with X4 = 1;
+        # the negative-equity target drives X4 negative instead.
+        if expected_z < 0:
+            x4 = (expected_z - 3.25) / 1.05
+            ebit = 0.0
+        else:
+            x4 = 1.0
+            ebit = (expected_z - 3.25 - 1.05) / 6.72 * 1000.0
         facts = make_annual_facts({
             2024: {
                 "total_assets": 1000.0,
@@ -405,7 +412,7 @@ class TestAltmanZ2Adversarial:
                 "total_liabilities": 1000.0,
                 "equity": 1000.0 * x4,
                 "retained_earnings": 0.0,
-                "operating_income": 0.0,
+                "operating_income": ebit,
             }
         })
         score = altman_z2(facts, 2024)
@@ -511,7 +518,7 @@ class TestAltmanZ2Adversarial:
         })
         score = altman_z2(facts, 2024)
         assert score.status == "ok"
-        assert score.value == pytest.approx(4.348, rel=1e-4)
+        assert score.value == pytest.approx(7.598, rel=1e-4)
 
     def test_altman_z2_missing_liabilities_and_equity(self):
         """When both total_liabilities and equity are missing, derivation fails and status is missing_input."""

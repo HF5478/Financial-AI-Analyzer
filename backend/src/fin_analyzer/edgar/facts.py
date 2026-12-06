@@ -391,6 +391,20 @@ def align_annual_facts(
                 period_end=rev_fv.period_end,
             )
 
+        # 5a-bis. sga = general_and_administrative + selling_marketing when only the parts are reported
+        if "sga" not in fy_facts and "g_and_a" in fy_facts and "selling_marketing" in fy_facts:
+            ga_fv = fy_facts["g_and_a"]
+            sm_fv = fy_facts["selling_marketing"]
+            fy_facts["sga"] = FactValue(
+                item="sga",
+                fiscal_year=fy,
+                value=float(ga_fv.value + sm_fv.value),
+                unit="USD",
+                concept=ConceptName("derived:g_and_a+selling_marketing"),
+                accession=ga_fv.accession,
+                period_end=ga_fv.period_end,
+            )
+
         # 5b. total_liabilities = LiabilitiesAndStockholdersEquity - equity
         if "total_liabilities" not in fy_facts and "equity" in fy_facts:
             eq_fv = fy_facts["equity"]

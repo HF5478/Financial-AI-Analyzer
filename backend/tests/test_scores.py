@@ -54,8 +54,8 @@ def test_altman_z2_formula_and_zones() -> None:
     # X2 = 80 / 200 = 0.40
     # X3 = 50 / 200 = 0.25
     # X4 = 120 / 60 = 2.0
-    # Z'' = 6.56*0.30 + 3.26*0.40 + 6.72*0.25 + 1.05*2.0
-    #     = 1.968 + 1.304 + 1.680 + 2.100 = 7.052
+    # Z'' = 3.25 + 6.56*0.30 + 3.26*0.40 + 6.72*0.25 + 1.05*2.0
+    #     = 3.25 + 1.968 + 1.304 + 1.680 + 2.100 = 10.302
     facts = {
         2024: {
             "current_assets": 100.0,
@@ -71,7 +71,7 @@ def test_altman_z2_formula_and_zones() -> None:
     res = altman_z2(facts, 2024)
     assert res.name == "altman_z2"
     assert res.status == "ok"
-    assert res.value == pytest.approx(7.052, abs=1e-4)
+    assert res.value == pytest.approx(10.302, abs=1e-4)
     assert res.label == "safe"
     assert res.components["X1"] == pytest.approx(0.30, abs=1e-4)
     assert res.components["X2"] == pytest.approx(0.40, abs=1e-4)
@@ -82,17 +82,17 @@ def test_altman_z2_formula_and_zones() -> None:
 def test_altman_z2_zone_boundaries() -> None:
     """Verify zone classification boundaries: > 2.60 safe, 1.10-2.60 grey, < 1.10 distress."""
     # Construct facts yielding specific Z'' targets:
-    # Set X1=0, X2=0, X3=0, X4=target / 1.05
+    # Z'' = 3.25 + 6.72*X3 + 1.05*X4 with X1 = X2 = 0 and X4 = 1.
     def make_z_facts(target_z: float) -> dict[int, dict[str, float]]:
-        x4 = target_z / 1.05
+        x3 = (target_z - 3.25 - 1.05) / 6.72
         return {
             2024: {
                 "current_assets": 50.0,
                 "current_liabilities": 50.0,  # X1 = 0
                 "total_assets": 100.0,
                 "retained_earnings": 0.0,      # X2 = 0
-                "operating_income": 0.0,      # X3 = 0
-                "equity": x4 * 10.0,          # X4 = x4
+                "operating_income": x3 * 100.0,  # X3 = x3
+                "equity": 10.0,                  # X4 = 1
                 "total_liabilities": 10.0,
             }
         }
@@ -284,7 +284,7 @@ def test_piotroski_needs_prior_year() -> None:
 
 
 def test_piotroski_labels() -> None:
-    """Verify score labels: >= 7 strong, 4-6 moderate, <= 3 weak."""
+    """Verify score labels: >= 8 strong, 2-7 moderate, <= 1 weak."""
     # We can verify score labels by varying passing signals
     def make_n_signal_facts(n_passing: int) -> dict[int, dict[str, float]]:
         # Signals order:
@@ -345,10 +345,13 @@ def test_piotroski_labels() -> None:
 
         return {2023: p, 2024: t}
 
-    assert piotroski_f(make_n_signal_facts(7), 2024).label == "strong"
-    assert piotroski_f(make_n_signal_facts(6), 2024).label == "moderate"
-    assert piotroski_f(make_n_signal_facts(4), 2024).label == "moderate"
-    assert piotroski_f(make_n_signal_facts(3), 2024).label == "weak"
+    seen = set()
+    for n in range(10):
+        res = piotroski_f(make_n_signal_facts(n), 2024)
+        expected = "strong" if res.value >= 8 else "weak" if res.value <= 1 else "moderate"
+        assert res.label == expected
+        seen.add(res.label)
+    assert {"strong", "moderate"} <= seen
 
 
 def test_piotroski_debt_graceful_fallback() -> None:
@@ -380,6 +383,7 @@ def test_piotroski_debt_graceful_fallback() -> None:
     res = piotroski_f(facts, 2024)
     assert res.status == "ok"
     assert res.components["delta_leverage"] == 1.0  # 0.0 <= 0.0
+    assert any("long-term debt" in n for n in res.notes)  # default is disclosed, not silent
 
 
 # ============================================================================
@@ -644,7 +648,7 @@ def test_piotroski_uses_beginning_of_year_assets_for_roa() -> None:
     assert res.status == "ok"
     assert res.components["roa"] == 1.0
     assert res.components["delta_roa"] == 1.0
-    assert res.notes == []
+    assert not any('FY' in n for n in res.notes)
 
 
 def test_piotroski_beginning_of_year_asset_turnover() -> None:
@@ -699,8 +703,8 @@ def test_piotroski_two_year_fallback_records_note() -> None:
     res = piotroski_f(facts, 2024)
     assert res.status == "ok"
     assert res.value is not None
-    assert len(res.notes) == 1
-    assert "FY2022" in res.notes[0]
+    fy_notes = [n for n in res.notes if "FY2022" in n]
+    assert len(fy_notes) == 1
     assert res.to_dict()["notes"] == res.notes
     # Old end-of-year behaviour: ROA 10/200=0.05 < 9/100=0.09
     assert res.components["delta_roa"] == 0.0

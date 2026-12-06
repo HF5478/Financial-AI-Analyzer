@@ -98,13 +98,15 @@ def _empty_components() -> dict[str, float | None]:
 
 
 def _result(status: str, components: dict[str, float | None] | None = None,
-            value: float | None = None, label: str | None = None) -> ScoreResult:
+            value: float | None = None, label: str | None = None,
+            notes: list[str] | None = None) -> ScoreResult:
     return ScoreResult(
         name="dechow_f",
         value=value,
         label=label,
         components=components if components is not None else _empty_components(),
         status=status,  # type: ignore[arg-type]
+        notes=notes or [],
     )
 
 
@@ -255,7 +257,9 @@ def dechow_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
     roa_p = core_p["net_income"] / avg_ta_p
     ch_roa = roa_t - roa_p
 
-    # Issuance flag
+    # Issuance flag. Proxy: any debt or common-stock proceeds in year t. This includes revolver
+    # draws and employee option / ESPP proceeds, so it over-flags relative to the paper's
+    # securities-issuance definition.
     issue = 1.0 if (opt_t["proceeds_debt_issuance"] > 0 or opt_t["proceeds_stock_issuance"] > 0) else 0.0
 
     x = (
@@ -287,9 +291,31 @@ def dechow_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
     components["fallback_ta_t2"] = 1.0 if fallback_ta_t2 else 0.0
     components["fallback_cash_sales_t1"] = 1.0 if fallback_cash_sales_t1 else 0.0
 
+    notes: list[str] = []
+    material_defaults = sorted(n for n in defaulted if n in ("long_term_debt", "debt_current"))
+    if material_defaults:
+        notes.append(
+            "Not reported and treated as zero: "
+            + ", ".join(material_defaults).replace("_", " ")
+            + ". This can shift the accrual measure; read the score with caution."
+        )
+    if abs(rsst_acc) > 0.5:
+        notes.append(
+            "Very large accrual change (RSST_ACC), usually caused by an acquisition, merger or "
+            "restructuring rather than accounting manipulation; read the score with caution."
+        )
+    if issue:
+        notes.append(
+            "ISSUE is set by any debt or stock proceeds (including revolver draws and employee "
+            "share plans), so it can overstate genuine securities issuance."
+        )
+    if fallback_ta_t2 or fallback_cash_sales_t1:
+        notes.append("Prior-year data was incomplete, so simplified denominators were used.")
+
     return _result(
         "ok",
         components=components,
+        notes=notes,
         value=round(f_score, 6),
         label=label,
     )
