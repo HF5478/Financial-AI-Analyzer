@@ -143,14 +143,14 @@ ABBV,2023,total_assets,134711000000.0,10-K FY23 Consolidated Balance Sheets (p. 
 ABBV,2023,total_liabilities,124351000000.0,10-K FY23 Consolidated Balance Sheets (p. 53) Total liabilities derived
 ABBV,2023,equity,10360000000.0,10-K FY23 Consolidated Balance Sheets (p. 53) Total stockholders equity
 ABBV,2023,operating_cash_flow,22839000000.0,10-K FY23 Consolidated Statements of Cash Flows (p. 55) Net cash provided by operating activities
-TMO,2023,revenue,1712441000.0,10-K FY23 Consolidated Statements of Income (p. 45) Net revenues
-TMO,2023,gross_profit,1040112000.0,10-K FY23 Consolidated Statements of Income (p. 45) Gross profit
-TMO,2023,operating_income,258725000.0,10-K FY23 Consolidated Statements of Income (p. 45) Operating income
-TMO,2023,net_income,356328000.0,10-K FY23 Consolidated Statements of Income (p. 45) Net income
-TMO,2023,total_assets,7532546000.0,10-K FY23 Consolidated Balance Sheets (p. 46) Total assets
-TMO,2023,total_liabilities,3091558000.0,10-K FY23 Consolidated Balance Sheets (p. 46) Total liabilities
-TMO,2023,equity,4440988000.0,10-K FY23 Consolidated Balance Sheets (p. 46) Total stockholders equity
-TMO,2023,operating_cash_flow,511683000.0,10-K FY23 Consolidated Statements of Cash Flows (p. 48) Operating activities net cash
+TMO,2023,revenue,42857000000.0,10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) Total revenues
+TMO,2023,gross_profit,17100000000.0,"10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) derived: total revenues 42,857 - cost of product revenues 13,168 - cost of service revenues 12,589 (no gross profit line printed)"
+TMO,2023,operating_income,6859000000.0,10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) Operating income
+TMO,2023,net_income,5995000000.0,10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) Net income
+TMO,2023,total_assets,98726000000.0,10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) Total assets
+TMO,2023,total_liabilities,51991000000.0,"10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) derived: total assets 98,726 - total equity 46,735 (no total liabilities line printed)"
+TMO,2023,equity,46735000000.0,10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) Total equity
+TMO,2023,operating_cash_flow,8406000000.0,10-K FY23 (corrected 2026-12-06; earlier rows belonged to another company) Net cash provided by operating activities
 MCD,2023,revenue,25494000000.0,10-K FY23 Consolidated Statements of Income (p. 42) Total revenues
 MCD,2023,gross_profit,14055900000.0,10-K FY23 Consolidated Statements of Income (p. 42) Derived: Revenues minus restaurant operating costs
 MCD,2023,operating_income,11647000000.0,10-K FY23 Consolidated Statements of Income (p. 42) Operating income

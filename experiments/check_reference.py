@@ -491,13 +491,15 @@ def run_accuracy_check(
             # 1. Try Cache lookup
             if company is not None:
                 url = f"https://data.sec.gov/api/xbrl/companyfacts/CIK{company.cik:010d}.json"
-                cached_bytes = cache.get(url)
+                cached_bytes, _expired = cache.get_with_expiry(url)  # read without deleting stale rows
                 if cached_bytes:
                     raw_data = json.loads(cached_bytes.decode("utf-8"))
 
             # Special case for MSFT alternate URL in tests
             if raw_data is None and ticker == "MSFT":
-                cached_bytes = cache.get("https://data.sec.gov/api/xbrl/companyfacts/CIK000789019.json")
+                cached_bytes, _expired = cache.get_with_expiry(
+                    "https://data.sec.gov/api/xbrl/companyfacts/CIK000789019.json"
+                )
                 if cached_bytes:
                     raw_data = json.loads(cached_bytes.decode("utf-8"))
 
