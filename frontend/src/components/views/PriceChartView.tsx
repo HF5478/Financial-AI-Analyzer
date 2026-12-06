@@ -4,7 +4,7 @@ import type { PriceChartData } from '../../api';
 import { changeClass, formatChangePct, formatValue } from './format';
 import { Caption, EmptyNote, RendererProps } from './ViewShell';
 
-export const SERIES_COLORS = ['#4f46e5', '#059669', '#d97706', '#e11d48', '#0284c7', '#7c3aed', '#0d9488', '#ea580c'];
+export const SERIES_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#f43f5e', '#0ea5e9', '#8b5cf6', '#14b8a6', '#f97316'];
 
 export interface PriceChartRow {
   date: string;
@@ -44,7 +44,7 @@ export const PriceChartView: React.FC<RendererProps<PriceChartData>> = ({ data }
           type="button"
           onClick={() => setRebased((r) => !r)}
           aria-pressed={rebased}
-          className="text-xs px-2.5 py-1 rounded-md border border-zinc-200 bg-surface hover:bg-zinc-50 text-zinc-700"
+          className="text-xs px-2.5 py-1 rounded-md border border-zinc-200 bg-surface text-zinc-700 transition-colors hover:bg-zinc-50 aria-pressed:border-indigo-200 aria-pressed:bg-indigo-50 aria-pressed:font-semibold aria-pressed:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
           {rebased ? 'Rebased to 100' : 'Absolute price'}
         </button>

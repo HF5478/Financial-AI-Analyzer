@@ -17,9 +17,9 @@ export const bestTickers = (row: CompareTableRow): Set<string> => {
 export const CompareTableView: React.FC<RendererProps<CompareTableData>> = ({ data }) => {
   if (data.rows.length === 0) return <EmptyNote>No metrics to compare.</EmptyNote>;
   return (
-    <div className="overflow-x-auto">
+    <div className="max-h-96 overflow-auto rounded-lg border border-zinc-200">
       <table className="min-w-full text-sm" data-testid="compare-table">
-        <thead>
+        <thead className="sticky top-0 z-10 bg-zinc-50 shadow-[inset_0_-1px_0_0_rgb(228_228_231)]">
           <tr className="text-left text-xs text-zinc-500 uppercase tracking-wide">
             <th className="py-2 pr-4 font-semibold">Metric</th>
             {data.tickers.map((t) => (
@@ -34,7 +34,7 @@ export const CompareTableView: React.FC<RendererProps<CompareTableData>> = ({ da
           {data.rows.map((row) => {
             const best = bestTickers(row);
             return (
-              <tr key={row.metric} data-testid={`compare-row-${row.metric}`}>
+              <tr key={row.metric} data-testid={`compare-row-${row.metric}`} className="even:bg-zinc-50/60 hover:bg-indigo-50/50 transition-colors">
                 <td className="py-2 pr-4 text-zinc-700">{row.label}</td>
                 {data.tickers.map((t) => {
                   const isBest = best.has(t);
@@ -43,7 +43,7 @@ export const CompareTableView: React.FC<RendererProps<CompareTableData>> = ({ da
                       key={t}
                       data-best={isBest ? 'true' : 'false'}
                       className={`py-2 px-2 text-right tabular-nums font-mono ${
-                        isBest ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'text-zinc-800'
+                        isBest ? 'bg-emerald-50 text-emerald-800 font-semibold ring-1 ring-inset ring-emerald-200' : 'text-zinc-800'
                       }`}
                     >
                       {formatValue(row.values[t], row.unit)}

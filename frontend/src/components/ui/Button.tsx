@@ -4,10 +4,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-500 active:bg-indigo-700',
+  primary:
+    'bg-action-gradient text-white shadow-glow-sm hover:shadow-glow hover:brightness-110 active:brightness-95 motion-safe:hover:-translate-y-px',
   secondary:
-    'bg-surface text-zinc-800 ring-1 ring-inset ring-zinc-200 shadow-sm hover:bg-zinc-50 hover:ring-zinc-300',
-  ghost: 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',
+    'bg-surface text-zinc-800 ring-1 ring-inset ring-zinc-200 shadow-sm hover:bg-zinc-50 hover:ring-brand-300 hover:text-brand-700 dark:hover:text-brand-300 dark:hover:bg-zinc-100',
+  ghost:
+    'text-zinc-600 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300',
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -29,8 +31,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       ref={ref}
       type={type}
       className={[
-        'inline-flex items-center justify-center rounded-lg font-medium transition-colors duration-150',
-        'disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-offset-2',
+        'inline-flex items-center justify-center rounded-lg font-medium',
+        'transition-[background-color,box-shadow,color,filter,transform] duration-200 ease-smooth',
+        'motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none focus-visible:outline-offset-2',
         VARIANTS[variant],
         SIZES[size],
         className,

@@ -60,13 +60,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ ticker, fy, backend, class
   };
 
   return (
-    <div className={`rounded-xl border border-zinc-200 bg-surface p-4 shadow-card sm:p-6 ${className}`} data-testid="chat-panel">
+    <div className={`rounded-2xl border border-zinc-200 bg-surface p-4 shadow-card sm:p-6 transition-shadow duration-200 hover:shadow-pop ${className}`} data-testid="chat-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-zinc-900">
           <MessageSquare className="w-4 h-4 text-indigo-600" />
           Ask about {ticker.toUpperCase()} · FY{fy}
         </h2>
-        <span data-testid="chat-backend" className="text-xs font-medium text-zinc-600 bg-zinc-100 rounded px-2 py-1">
+        <span data-testid="chat-backend" className="text-xs font-medium text-zinc-600 bg-zinc-100 ring-1 ring-inset ring-zinc-200 rounded-md px-2 py-1">
           Backend: {backend}
         </span>
       </div>
@@ -79,11 +79,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ ticker, fy, backend, class
         )}
         {messages.map((m, i) =>
           m.role === 'user' ? (
-            <div key={i} data-testid="chat-user" className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3.5 py-2 text-sm text-white shadow-sm">
+            <div key={i} data-testid="chat-user" className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-br from-indigo-600 to-violet-600 px-3.5 py-2 text-sm text-white shadow-sm">
               {m.content}
             </div>
           ) : (
-            <div key={i} data-testid="chat-assistant" className="max-w-[90%] rounded-2xl rounded-bl-md border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-800">
+            <div key={i} data-testid="chat-assistant" className="max-w-[90%] rounded-2xl rounded-bl-md border border-zinc-200 bg-gradient-to-br from-zinc-50 to-surface shadow-card px-3.5 py-2 text-sm text-zinc-800">
               <VerifiedText text={m.content} mentions={m.response?.mentions} />
               {m.response && (
                 <div className="mt-2 text-xs text-zinc-500 flex flex-wrap gap-x-3">
@@ -100,7 +100,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ ticker, fy, backend, class
         )}
         {loading && (
           <div data-testid="chat-loading" className="flex items-center gap-2 text-sm text-zinc-500">
-            <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" /> Thinking…
+            <RefreshCw className="w-4 h-4 animate-spin motion-reduce:animate-none text-indigo-600" /> Thinking…
           </div>
         )}
         <div ref={endRef} />
@@ -126,7 +126,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ ticker, fy, backend, class
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-[filter,opacity] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send className="w-4 h-4" /> Send
         </button>

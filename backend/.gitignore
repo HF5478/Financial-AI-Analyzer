@@ -6,3 +6,6 @@ __pycache__/
 data/
 *.sqlite
 *.sqlite3
+
+# local secrets
+.env

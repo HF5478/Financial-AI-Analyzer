@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -14,6 +14,10 @@ import {
 } from 'lucide-react';
 import {
   generateFullReport,
+  getSavedReport,
+  Excerpt,
+  CompanyFinancialsResponse,
+  AnalysisResponse,
   FullReportResponse,
   FullReportSectionStat,
   MentionResponse,
@@ -22,12 +26,18 @@ import { BackendType } from './BackendSelector';
 import { Button, Card } from './ui';
 import VerifiedText from './VerifiedText';
 import Disclaimer from './Disclaimer';
+import { ReportFigures } from './report/ReportFigures';
+import { sectionIdForTitle } from './report/figureSections';
+import CitationModal, { citationItemTitle, type CitationContext } from './CitationModal';
 
 export interface ReportViewProps {
   ticker: string;
   fy: number;
   backend: BackendType;
   judge: boolean;
+  /** Optional data used to draw charts and tables under each report section. */
+  financials?: CompanyFinancialsResponse | null;
+  analysis?: AnalysisResponse | null;
   className?: string;
 }
 
@@ -147,6 +157,76 @@ function mentionsWithin(mentions: MentionResponse[], start: number, end: number)
     .map((m) => ({ ...m, start: m.start - start, end: m.end - start }));
 }
 
+/** A piece of report text: either plain text or a citation marker that points at a known excerpt. */
+export type CitationSegment = { kind: 'text'; text: string } | { kind: 'citation'; id: string };
+
+/** Matches a bracketed citation id such as [RF1] or [MD3]. Only ids in `knownIds` become chips. */
+const CITATION_PATTERN = /\[([A-Za-z0-9][A-Za-z0-9_-]{0,31})\]/g;
+
+/**
+ * Splits text into plain runs and `[ID]` citation markers. Markers whose id is not in `knownIds`
+ * stay part of the surrounding plain text. Adjacent markers such as `[MD3][MD1]` stay separate.
+ */
+export function splitCitations(text: string, knownIds: readonly string[]): CitationSegment[] {
+  const known = new Set(knownIds);
+  const segments: CitationSegment[] = [];
+  const pushText = (value: string) => {
+    if (!value) return;
+    const prev = segments[segments.length - 1];
+    if (prev && prev.kind === 'text') prev.text += value;
+    else segments.push({ kind: 'text', text: value });
+  };
+
+  let last = 0;
+  for (const match of text.matchAll(CITATION_PATTERN)) {
+    const id = match[1];
+    if (id === undefined || !known.has(id)) continue;
+    const index = match.index ?? 0;
+    pushText(text.slice(last, index));
+    segments.push({ kind: 'citation', id });
+    last = index + match[0].length;
+  }
+  pushText(text.slice(last));
+  return segments;
+}
+
+/** Heading used for any text before the first level-2 heading. */
+const PREAMBLE_TITLE = 'Opening text';
+/** Abbreviations whose trailing period does not end a sentence. */
+const SENTENCE_BREAK =
+  /(?<!\b(?:U\.S|U\.K|e\.g|i\.e|vs|Inc|Corp|Co|Ltd|No|approx|Mr|Ms|Dr|St)\.)(?<=[.!?]["”')\]]?)\s+/;
+/** Markdown prefixes stripped from a line before it is split into sentences. */
+const LINE_PREFIX = /^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s*)/;
+
+/**
+ * Finds every sentence of the report that contains the citation marker `[id]`, together with the
+ * level-2 section it sits in. Sections are delimited by `## ` headings. Duplicate sentences within
+ * one section are reported once.
+ */
+export function findCitationContexts(markdown: string, id: string): CitationContext[] {
+  const marker = `[${id}]`;
+  const results: CitationContext[] = [];
+  const seen = new Set<string>();
+  let section = PREAMBLE_TITLE;
+
+  for (const raw of markdown.split(/\r?\n/)) {
+    if (raw.startsWith('## ')) {
+      section = raw.slice(3).trim() || PREAMBLE_TITLE;
+      continue;
+    }
+    const line = raw.replace(LINE_PREFIX, '');
+    for (const part of line.split(SENTENCE_BREAK)) {
+      const sentence = part.trim();
+      if (!sentence || !sentence.includes(marker)) continue;
+      const key = `${section}\u0000${sentence}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      results.push({ section, sentence });
+    }
+  }
+  return results;
+}
+
 function verdictLabel(verdict: string): string {
   return VERDICT_LABELS[verdict] ?? verdict;
 }
@@ -201,20 +281,54 @@ const HeadingBadge: React.FC<{ stat?: FullReportSectionStat }> = ({ stat }) => {
   );
 };
 
-export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, judge, className = '' }) => {
+/** Inline `[ID]` marker rendered as a button chip that opens the citation popup. */
+const CitationChip: React.FC<{ id: string; label: string; onOpen: (id: string) => void }> = ({ id, label, onOpen }) => (
+  <button
+    type="button"
+    translate="no"
+    onClick={() => onOpen(id)}
+    aria-label={`Open citation ${id}: ${label}`}
+    className="mx-0.5 inline-flex items-center whitespace-nowrap rounded-md bg-brand-50 px-1.5 py-px align-baseline font-mono text-[11px] font-semibold leading-5 text-brand-700 ring-1 ring-inset ring-brand-200 transition-colors duration-150 hover:bg-brand-100 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1 focus-visible:ring-offset-surface dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30 dark:hover:bg-brand-500/25 [-webkit-tap-highlight-color:transparent]"
+  >
+    {`[${id}]`}
+  </button>
+);
+
+/** Turn **bold** markers in model text into <strong>; unmatched markers are left alone. */
+const renderBold = (text: string): React.ReactNode => {
+  if (!text.includes('**')) return text;
+  return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+      <strong key={i} className="font-semibold text-zinc-900">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
+  );
+};
+
+export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, judge, financials, analysis, className = '' }) => {
   const [report, setReport] = useState<FullReportResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [elapsed, setElapsed] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+  /** Id of the citation whose popup is open, or null when it is closed. */
+  const [activeCitation, setActiveCitation] = useState<string | null>(null);
   const requestIdRef = useRef<number>(0);
 
   // Reset when the company, year or settings change so a stale report is never shown.
+  // If a report for these settings is already saved on the server, show it straight away.
   useEffect(() => {
-    requestIdRef.current += 1;
+    const id = ++requestIdRef.current;
     setReport(null);
     setError(null);
     setLoading(false);
+    setActiveCitation(null);
+    getSavedReport(ticker, { fy, backend, judge }).then((saved) => {
+      if (saved && id === requestIdRef.current) setReport(saved);
+    });
   }, [ticker, fy, backend, judge]);
 
   // Invalidate in-flight requests on unmount.
@@ -242,6 +356,52 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
   }, [elapsed]);
 
   const groups = useMemo(() => (report ? parseReport(report.markdown) : []), [report]);
+
+  // Citation wiring: excerpts by id, and the order citations are visited in the popup
+  // (first appearance in the report, then any excerpt that is never cited inline).
+  const excerptById = useMemo(() => {
+    const byId = new Map<string, Excerpt>();
+    for (const e of report?.excerpts ?? []) byId.set(e.id, e);
+    return byId;
+  }, [report]);
+  const citationIds = useMemo(() => [...excerptById.keys()], [excerptById]);
+  const citationOrder = useMemo(() => {
+    const order: string[] = [];
+    for (const seg of splitCitations(report?.markdown ?? '', citationIds)) {
+      if (seg.kind === 'citation' && !order.includes(seg.id)) order.push(seg.id);
+    }
+    for (const id of citationIds) {
+      if (!order.includes(id)) order.push(id);
+    }
+    return order;
+  }, [report, citationIds]);
+  const activeExcerpt = activeCitation !== null ? excerptById.get(activeCitation) ?? null : null;
+  const activeOrderIndex = activeCitation !== null ? citationOrder.indexOf(activeCitation) : -1;
+  const activeCitedIn = useMemo(
+    () => (report && activeCitation !== null ? findCitationContexts(report.markdown, activeCitation) : []),
+    [report, activeCitation],
+  );
+
+  const openCitation = (id: string) => setActiveCitation(id);
+  const navigateCitation = (dir: 1 | -1) => {
+    const next = citationOrder[activeOrderIndex + dir];
+    if (next !== undefined) setActiveCitation(next);
+  };
+
+  /** Renders the plain text of a paragraph or list item with `[ID]` markers turned into chips. */
+  const renderCitationText = (text: string): React.ReactNode =>
+    splitCitations(text, citationIds).map((seg, i) =>
+      seg.kind === 'text' ? (
+        <Fragment key={i}>{renderBold(seg.text)}</Fragment>
+      ) : (
+        <CitationChip
+          key={i}
+          id={seg.id}
+          label={citationItemTitle(excerptById.get(seg.id)?.item ?? '')}
+          onOpen={openCitation}
+        />
+      ),
+    );
 
   const run = async (refresh: boolean) => {
     const id = ++requestIdRef.current;
@@ -297,7 +457,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900">
-            <Sparkles className="h-5 w-5 text-zinc-500" aria-hidden="true" />
+            <Sparkles className="h-5 w-5 text-indigo-500" aria-hidden="true" />
             Full financial report
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
@@ -323,7 +483,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
           ) : (
             <Button variant="primary" onClick={() => run(false)} disabled={loading}>
               {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
               ) : (
                 <FileText className="h-4 w-4" aria-hidden="true" />
               )}
@@ -379,7 +539,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
                     {totals.verified_pct.toFixed(1)}%
                     <span className="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-200">
                       <span
-                        className="block h-full rounded-full bg-emerald-500"
+                        className="block h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-[width] duration-500 ease-out motion-reduce:transition-none"
                         style={{ width: `${Math.min(100, totals.verified_pct)}%` }}
                       />
                     </span>
@@ -437,7 +597,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
 
           <div className="mt-8 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
             {/* Mobile contents */}
-            <details className="mb-6 rounded-xl border border-zinc-200 bg-surface px-4 py-3 shadow-sm lg:hidden">
+            <details className="mb-6 rounded-2xl border border-zinc-200 bg-surface px-4 py-3 shadow-card lg:hidden">
               <summary className="cursor-pointer text-sm font-medium text-zinc-700">Contents</summary>
               <ol className="mt-3 space-y-2 text-sm">
                 {tocEntries.map((g) => (
@@ -458,7 +618,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
                   <li key={`t-${g.index}`}>
                     <a
                       href={`#report-sec-${g.index}`}
-                      className="-ml-px block border-l border-transparent py-0.5 pl-3 text-sm text-zinc-600 hover:border-zinc-900 hover:text-zinc-900"
+                      className="-ml-px block border-l-2 border-transparent py-0.5 pl-3 text-sm text-zinc-600 transition-colors hover:border-indigo-500 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-r"
                     >
                       {g.title}
                     </a>
@@ -468,7 +628,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
             </nav>
 
             {/* Document body */}
-            <article className="min-w-0 max-w-3xl rounded-xl border border-zinc-200 bg-surface px-6 py-8 shadow-sm sm:px-10">
+            <article className="min-w-0 max-w-4xl rounded-2xl border border-zinc-200 bg-surface px-6 py-8 shadow-card sm:px-10">
               {groups.map((group) => {
                 const stat = group.title !== null ? statForTitle(report.sections, group.title) : undefined;
                 return (
@@ -479,7 +639,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
                   >
                     {group.title !== null && (
                       <header className="mb-4 flex flex-wrap items-center gap-3">
-                        <h3 className="text-lg font-semibold tracking-tight text-zinc-900">{group.title}</h3>
+                        <h3 className="text-lg font-semibold tracking-tight text-balance text-zinc-900">{group.title}</h3>
                         <HeadingBadge stat={stat} />
                       </header>
                     )}
@@ -501,6 +661,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
                                     className="leading-7"
                                     text={report.markdown.slice(item.start, item.end)}
                                     mentions={mentionsWithin(report.mentions, item.start, item.end)}
+                                    renderPlain={renderCitationText}
                                   />
                                 </li>
                               ))}
@@ -514,10 +675,19 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
                             className="text-[15px] leading-7 text-zinc-700"
                             text={report.markdown.slice(start, end)}
                             mentions={mentionsWithin(report.mentions, start, end)}
+                            renderPlain={renderCitationText}
                           />
                         );
                       })}
                     </div>
+                    {group.title !== null && (
+                      <ReportFigures
+                        sectionId={sectionIdForTitle(group.title)}
+                        fy={fy}
+                        financials={financials}
+                        analysis={analysis}
+                      />
+                    )}
                   </section>
                 );
               })}
@@ -557,18 +727,28 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
                   <p className="mt-1 text-xs text-zinc-500">
                     10-K excerpts the qualitative commentary draws on.
                   </p>
-                  <ol className="mt-4 space-y-3">
+                  <ol aria-label="Cited passages" className="mt-4 space-y-2">
                     {report.excerpts.map((e) => (
-                      <li key={e.id} className="flex gap-3 text-sm">
-                        <span className="h-fit flex-shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-700">
-                          {e.id}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-xs font-medium text-zinc-500">
-                            {ITEM_LABELS[e.item] ?? `Item ${e.item}`}
-                          </div>
-                          <p className="mt-0.5 leading-6 text-zinc-700">{e.text}</p>
-                        </div>
+                      <li key={e.id}>
+                        <button
+                          type="button"
+                          onClick={() => openCitation(e.id)}
+                          aria-label={`Open citation ${e.id}: ${citationItemTitle(e.item)}`}
+                          className="group flex w-full min-w-0 gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors duration-150 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:hover:bg-brand-500/10 [-webkit-tap-highlight-color:transparent]"
+                        >
+                          <span
+                            translate="no"
+                            className="h-fit flex-shrink-0 rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200 transition-colors duration-150 group-hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30 dark:group-hover:bg-brand-500/25"
+                          >
+                            {e.id}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-medium text-zinc-500 group-hover:text-brand-700 dark:group-hover:text-brand-300">
+                              {ITEM_LABELS[e.item] ?? `Item ${e.item}`}
+                            </span>
+                            <span className="mt-0.5 line-clamp-3 leading-6 text-zinc-700">{e.text}</span>
+                          </span>
+                        </button>
                       </li>
                     ))}
                   </ol>
@@ -578,6 +758,17 @@ export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, jud
           </div>
         </>
       )}
+
+      <CitationModal
+        open={activeExcerpt !== null}
+        onClose={() => setActiveCitation(null)}
+        excerpt={activeExcerpt}
+        ticker={ticker}
+        fy={fy}
+        citedIn={activeCitedIn}
+        onNavigate={navigateCitation}
+        position={{ index: Math.max(activeOrderIndex, 0), total: citationOrder.length }}
+      />
 
       <div className="mt-10">
         <Disclaimer />

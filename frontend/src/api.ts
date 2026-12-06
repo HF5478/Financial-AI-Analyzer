@@ -7,6 +7,7 @@ export interface HealthResponse {
   sec_reachable: boolean;
   lmstudio_reachable: boolean;
   openrouter_configured: boolean;
+  gemini_configured?: boolean;
   judge_enabled: boolean;
 }
 
@@ -142,7 +143,7 @@ export interface SectionItemResponse {
 
 export interface GenerateReportRequest {
   fy: number;
-  backend?: "local" | "openrouter";
+  backend?: "local" | "openrouter" | "gemini";
   judge?: boolean;
 }
 
@@ -286,7 +287,7 @@ export interface FullReportTotals {
 
 export interface FullReportRequest {
   fy?: number;
-  backend?: "local" | "openrouter";
+  backend?: "local" | "openrouter" | "gemini";
   judge?: boolean;
   refresh?: boolean;
 }
@@ -304,6 +305,30 @@ export interface FullReportResponse {
   mentions: MentionResponse[];
   excerpts: Excerpt[] | null;
   verdicts: JudgeVerdictResponse[] | null;
+}
+
+/**
+ * Fetch an already-generated report from the server cache without running a model.
+ * Resolves to null when nothing is saved or the request fails, so callers can fall back
+ * to the normal "Generate" flow.
+ */
+export async function getSavedReport(
+  ticker: string,
+  opts: { fy?: number; backend?: FullReportRequest["backend"]; judge?: boolean } = {}
+): Promise<FullReportResponse | null> {
+  const params = new URLSearchParams();
+  if (opts.fy !== undefined) params.set("fy", String(opts.fy));
+  if (opts.backend) params.set("backend", opts.backend);
+  if (opts.judge) params.set("judge", "true");
+  const qs = params.toString();
+  const url = `${API_BASE}/companies/${encodeURIComponent(ticker)}/report${qs ? `?${qs}` : ""}`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    return (await res.json()) as FullReportResponse;
+  } catch {
+    return null;
+  }
 }
 
 export async function generateFullReport(
@@ -325,6 +350,21 @@ export async function getHealth(): Promise<HealthResponse> {
   return handleResponse<HealthResponse>(res);
 }
 
+/** One industry tile of the sector heat map (GET /api/sectors). Mirrors SectorGroupResponse. */
+export interface SectorGroup {
+  sector: string;
+  /** Two-digit SIC major group, or "other" for the merged small-group bucket. */
+  sic_group: string;
+  count: number;
+  companies: CompanyResponse[];
+}
+
+export async function getSectors(): Promise<SectorGroup[]> {
+  const url = `${API_BASE}/sectors`;
+  const res = await fetch(url);
+  return handleResponse<SectorGroup[]>(res);
+}
+
 export interface ChatTurn {
   role: "user" | "assistant";
   content: string;
@@ -333,7 +373,7 @@ export interface ChatTurn {
 export interface ChatRequest {
   question: string;
   fy: number;
-  backend: "local" | "openrouter";
+  backend: "local" | "openrouter" | "gemini";
   history?: ChatTurn[];
 }
 

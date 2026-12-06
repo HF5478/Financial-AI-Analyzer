@@ -49,8 +49,19 @@ def _has_key(value: str | None) -> bool:
 
 
 def get_agent_client(settings: Settings) -> LLMClient | None:
-    """The tool-calling LLM client, or None when no backend is configured."""
+    """The tool-calling LLM client, or None when no backend is configured.
+
+    OpenRouter (AGENT_MODEL) is used when its key is set; otherwise Gemini (WRITER_MODEL_GEMINI).
+    """
     if not _has_key(settings.openrouter_api_key):
+        if _has_key(settings.gemini_api_key):
+            return LLMClient(
+                base_url=settings.gemini_base_url,
+                api_key=settings.gemini_api_key or "",
+                model=settings.writer_model_gemini,
+                timeout_s=120.0,
+                backend_name="gemini",
+            )
         return None
     return LLMClient(
         base_url=OPENROUTER_BASE_URL,
@@ -72,10 +83,10 @@ def _unavailable(message: str) -> JSONResponse:
 @router.get("/status", response_model=AgentStatusResponse)
 def agent_status(settings: Settings = Depends(get_settings)) -> AgentStatusResponse:
     cfg = settings
-    available = get_agent_client(cfg) is not None
+    client = get_agent_client(cfg)
     return AgentStatusResponse(
-        available=available,
-        model=cfg.agent_model if available else None,
+        available=client is not None,
+        model=client.model if client is not None else None,
         web_search=_web_search_enabled(cfg),
     )
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { ScoreResult } from '../api';
 import {
   ShieldAlert,
@@ -22,12 +22,26 @@ interface HealthScoresProps {
 type BadgeTone = 'green' | 'amber' | 'orange' | 'red' | 'gray';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  green: 'bg-emerald-100 text-emerald-800',
-  amber: 'bg-amber-100 text-amber-800',
-  orange: 'bg-orange-100 text-orange-800',
-  red: 'bg-rose-100 text-rose-800',
-  gray: 'bg-zinc-100 text-zinc-700',
+  green: 'bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-200',
+  amber: 'bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200',
+  orange: 'bg-orange-100 text-orange-800 ring-1 ring-inset ring-orange-200',
+  red: 'bg-rose-100 text-rose-800 ring-1 ring-inset ring-rose-200',
+  gray: 'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-200',
 };
+
+/**
+ * Stroke gradient stops for the score rings, matched to the badge tone. Hex values because SVG
+ * gradient stops cannot use Tailwind classes. Same hues as the badge palette.
+ */
+const GAUGE_STOPS: Record<BadgeTone, [string, string]> = {
+  green: ['#34d399', '#14b8a6'], // emerald-400 → teal-500
+  amber: ['#fcd34d', '#fb923c'], // amber-300 → orange-400
+  orange: ['#fb923c', '#f43f5e'], // orange-400 → rose-500
+  red: ['#fb7185', '#c026d3'], // rose-400 → fuchsia-600
+  gray: ['#d4d4d8', '#a1a1aa'], // zinc-300 → zinc-400
+};
+
+const GAUGE_RADIUS = 28;
 
 const StatusBadge: React.FC<{ tone: BadgeTone; children: React.ReactNode; testId?: string }> = ({
   tone,
@@ -36,11 +50,60 @@ const StatusBadge: React.FC<{ tone: BadgeTone; children: React.ReactNode; testId
 }) => (
   <span
     data-testid={testId}
-    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${TONE_CLASSES[tone]}`}
+    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold shadow-sm ${TONE_CLASSES[tone]}`}
   >
     {children}
   </span>
 );
+
+/**
+ * Decorative 0–1 ring beside a score. The numeric value and badge carry the meaning, so the ring is
+ * hidden from assistive tech. The sweep is a CSS animation (`.gauge-ring-fill` in index.css) that is
+ * disabled under prefers-reduced-motion, where the ring renders at its final offset.
+ */
+const Gauge: React.FC<{ fraction: number | null; tone: BadgeTone; className?: string }> = ({
+  fraction,
+  tone,
+  className = '',
+}) => {
+  const gradientId = `gauge-${useId().replace(/:/g, '')}`;
+  const pct = fraction === null || !Number.isFinite(fraction) ? 0 : Math.min(1, Math.max(0, fraction));
+  const [from, to] = GAUGE_STOPS[tone];
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 72 72"
+      width={56}
+      height={56}
+      className={`shrink-0 ${className}`}
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={from} />
+          <stop offset="100%" stopColor={to} />
+        </linearGradient>
+      </defs>
+      <circle cx="36" cy="36" r={GAUGE_RADIUS} fill="none" strokeWidth="7" className="stroke-zinc-200" />
+      {/* pathLength=100 makes the dash arithmetic percentage-based; keyed so each new value re-sweeps. */}
+      <circle
+        key={pct}
+        cx="36"
+        cy="36"
+        r={GAUGE_RADIUS}
+        fill="none"
+        strokeWidth="7"
+        stroke={`url(#${gradientId})`}
+        strokeLinecap={pct > 0 ? 'round' : 'butt'}
+        pathLength={100}
+        strokeDasharray="100 100"
+        strokeDashoffset={100 - pct * 100}
+        transform="rotate(-90 36 36)"
+        className="gauge-ring-fill"
+      />
+    </svg>
+  );
+};
 
 const DECHOW_LABELS: Record<string, { tone: BadgeTone; text: string }> = {
   normal: { tone: 'green', text: 'Normal (< 1.0)' },
@@ -98,7 +161,7 @@ const DechowCard: React.FC<{ result?: ScoreResult; loading: boolean }> = ({ resu
   return (
     <div
       data-testid="dechow-card"
-      className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between ${loading ? 'animate-pulse' : ''}`}
+      className={`bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between transition-shadow duration-200 hover:shadow-pop ${loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}
     >
       <div>
         <div className="flex items-center justify-between mb-3">
@@ -122,6 +185,7 @@ const DechowCard: React.FC<{ result?: ScoreResult; loading: boolean }> = ({ resu
           {ok && result?.label && (
             <span className="text-xs text-zinc-500 font-medium capitalize">{result.label.replace('_', ' ')}</span>
           )}
+          <Gauge className="ml-auto self-center" fraction={ok ? result!.value! / 3.5 : null} tone={meta?.tone ?? 'gray'} />
         </div>
         <NotesList notes={result?.notes} />
       </div>
@@ -129,7 +193,7 @@ const DechowCard: React.FC<{ result?: ScoreResult; loading: boolean }> = ({ resu
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="w-full inline-flex items-center justify-between text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+          className="w-full inline-flex items-center justify-between rounded-md py-0.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
           <span>{open ? 'Hide Dechow Components' : 'View Dechow Components'}</span>
           {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -161,7 +225,7 @@ const ChsCard: React.FC<{ result?: ScoreResult; loading: boolean }> = ({ result,
   return (
     <div
       data-testid="chs-card"
-      className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between ${loading ? 'animate-pulse' : ''}`}
+      className={`bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between transition-shadow duration-200 hover:shadow-pop ${loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}
     >
       <div>
         <div className="flex items-center justify-between mb-3">
@@ -186,6 +250,7 @@ const ChsCard: React.FC<{ result?: ScoreResult; loading: boolean }> = ({ result,
             {ok ? formatProbabilityPct(result!.value!) : '—'}
           </span>
           {ok && <span className="text-xs text-zinc-500 font-medium">12-month failure probability</span>}
+          <Gauge className="ml-auto self-center" fraction={ok && typeof pctAll === 'number' ? pctAll / 100 : null} tone={meta?.tone ?? 'gray'} />
         </div>
         {ok && (pctAll !== undefined && pctAll !== null) && (
           <div className="text-xs text-zinc-700 space-y-0.5 mb-1" data-testid="chs-percentiles">
@@ -207,7 +272,7 @@ const ChsCard: React.FC<{ result?: ScoreResult; loading: boolean }> = ({ result,
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="w-full inline-flex items-center justify-between text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+          className="w-full inline-flex items-center justify-between rounded-md py-0.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
           <span>{open ? 'Hide CHS Inputs' : 'View CHS Inputs'}</span>
           {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -250,6 +315,24 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
   const dechow = scores['dechow_f'];
   const chs = scores['chs'];
 
+  // Gauge inputs and tones (visual only; mirror the badge logic below).
+  const okNum = (r?: ScoreResult): number | null =>
+    r && r.status === 'ok' && r.value !== null && Number.isFinite(r.value) ? r.value : null;
+  const altmanV = okNum(altman);
+  const piotroskiV = okNum(piotroski);
+  const beneishV = okNum(beneish);
+  const altmanTone: BadgeTone =
+    altmanV === null || altman?.label === 'not_meaningful'
+      ? 'gray'
+      : altman?.label === 'safe'
+      ? 'green'
+      : altman?.label === 'grey'
+      ? 'amber'
+      : 'red';
+  const piotroskiTone: BadgeTone =
+    piotroskiV === null ? 'gray' : piotroski?.label === 'strong' ? 'green' : piotroski?.label === 'moderate' ? 'amber' : 'red';
+  const beneishTone: BadgeTone = beneishV === null ? 'gray' : beneish?.label === 'possible_manipulator' ? 'red' : 'green';
+
   // --------------------------------------------------------------------------
   // Altman Z'' Helpers
   // --------------------------------------------------------------------------
@@ -271,7 +354,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
     }
     if (result.label === 'safe') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-200 shadow-sm">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           Safe Zone (&gt; 2.60)
         </span>
@@ -279,14 +362,14 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
     }
     if (result.label === 'grey') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200 shadow-sm">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
           Grey Zone (1.10 – 2.60)
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 ring-1 ring-inset ring-rose-200 shadow-sm">
         <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
         Distress Zone (&lt; 1.10)
       </span>
@@ -306,7 +389,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
     }
     if (result.label === 'strong') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-200 shadow-sm">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           Strong (7–9)
         </span>
@@ -314,14 +397,14 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
     }
     if (result.label === 'moderate') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200 shadow-sm">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
           Moderate (4–6)
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 ring-1 ring-inset ring-rose-200 shadow-sm">
         <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
         Weak (0–3)
       </span>
@@ -341,14 +424,14 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
     }
     if (result.label === 'possible_manipulator') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 ring-1 ring-inset ring-rose-200 shadow-sm">
           <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
           Possible Manipulator (&gt; −1.78)
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-200 shadow-sm">
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
         Unlikely Manipulator (≤ −1.78)
       </span>
@@ -457,7 +540,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
           </p>
         </div>
         {fy && (
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-sm">
             FY {fy}
           </span>
         )}
@@ -476,7 +559,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
       {/* Cards Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {/* CARD 1: Altman Z''-Score */}
-        <div className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between ${loading ? 'animate-pulse' : ''}`}>
+        <div className={`bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between transition-shadow duration-200 hover:shadow-pop ${loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
@@ -505,6 +588,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
                     : 'Distress Zone'}
                 </span>
               )}
+              <Gauge className="ml-auto self-center" fraction={altmanV === null ? null : (altmanV + 2) / 10} tone={altmanTone} />
             </div>
             {altman?.notes?.map((note, i) => (
               <p key={i} className="text-2xs text-zinc-500 mt-1">{note}</p>
@@ -515,7 +599,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
             <button
               type="button"
               onClick={() => toggleExpand('altman')}
-              className="w-full inline-flex items-center justify-between text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+              className="w-full inline-flex items-center justify-between rounded-md py-0.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               <span>{expandedCards.altman ? 'Hide Components' : 'View Components & Formula'}</span>
               {expandedCards.altman ? (
@@ -530,7 +614,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
         <ChsCard result={chs} loading={loading} />
 
         {/* CARD 2: Piotroski F-Score */}
-        <div className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between ${loading ? 'animate-pulse' : ''}`}>
+        <div className={`bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between transition-shadow duration-200 hover:shadow-pop ${loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
@@ -555,6 +639,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
                   {piotroski.label || 'Score'}
                 </span>
               )}
+              <Gauge className="ml-auto self-center" fraction={piotroskiV === null ? null : piotroskiV / 9} tone={piotroskiTone} />
             </div>
             {piotroski?.notes?.map((note, i) => (
               <p key={i} className="text-2xs text-zinc-500 mt-1">{note}</p>
@@ -565,7 +650,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
             <button
               type="button"
               onClick={() => toggleExpand('piotroski')}
-              className="w-full inline-flex items-center justify-between text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+              className="w-full inline-flex items-center justify-between rounded-md py-0.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               <span>{expandedCards.piotroski ? 'Hide 9 Signals' : 'View All 9 Signals'}</span>
               {expandedCards.piotroski ? (
@@ -578,7 +663,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
         </div>
 
         {/* CARD 3: Beneish M-Score */}
-        <div className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between ${loading ? 'animate-pulse' : ''}`}>
+        <div className={`bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6 flex flex-col justify-between transition-shadow duration-200 hover:shadow-pop ${loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold tracking-wider text-zinc-500 uppercase">
@@ -601,6 +686,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
                   {beneish.label === 'possible_manipulator' ? 'Anomaly Flagged' : 'Low Manipulation Risk'}
                 </span>
               )}
+              <Gauge className="ml-auto self-center" fraction={beneishV === null ? null : (beneishV + 4) / 4} tone={beneishTone} />
             </div>
             {beneish?.notes?.map((note, i) => (
               <p key={i} className="text-2xs text-zinc-500 mt-1">{note}</p>
@@ -611,7 +697,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
             <button
               type="button"
               onClick={() => toggleExpand('beneish')}
-              className="w-full inline-flex items-center justify-between text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+              className="w-full inline-flex items-center justify-between rounded-md py-0.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               <span>{expandedCards.beneish ? 'Hide 8 Variables' : 'View 8 Forensic Variables'}</span>
               {expandedCards.beneish ? (
@@ -628,7 +714,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
 
       {/* Expanded Breakdown Section 1: Altman Z'' */}
       {expandedCards.altman && (
-        <div className="bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6">
+        <div className="bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-100">
             <div>
               <h4 className="text-base font-semibold tracking-tight text-zinc-900">Altman Z″ Component Breakdown</h4>
@@ -642,7 +728,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-100">
+            <div className="p-4 rounded-xl bg-gradient-to-br from-zinc-50 to-surface border border-zinc-200 shadow-card transition-shadow duration-200 hover:shadow-pop">
               <div className="text-xs font-semibold text-zinc-500 mb-1">X1: Working Capital / Assets</div>
               <div className="text-lg num font-semibold text-zinc-900 mb-1">
                 {altman?.components?.['X1'] !== null && altman?.components?.['X1'] !== undefined
@@ -652,7 +738,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
               <p className="text-2xs text-zinc-500">(Current Assets − Current Liab.) / Total Assets</p>
             </div>
 
-            <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-100">
+            <div className="p-4 rounded-xl bg-gradient-to-br from-zinc-50 to-surface border border-zinc-200 shadow-card transition-shadow duration-200 hover:shadow-pop">
               <div className="text-xs font-semibold text-zinc-500 mb-1">X2: Retained Earnings / Assets</div>
               <div className="text-lg num font-semibold text-zinc-900 mb-1">
                 {altman?.components?.['X2'] !== null && altman?.components?.['X2'] !== undefined
@@ -662,7 +748,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
               <p className="text-2xs text-zinc-500">Cumulative profitability proxy</p>
             </div>
 
-            <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-100">
+            <div className="p-4 rounded-xl bg-gradient-to-br from-zinc-50 to-surface border border-zinc-200 shadow-card transition-shadow duration-200 hover:shadow-pop">
               <div className="text-xs font-semibold text-zinc-500 mb-1">X3: EBIT / Assets</div>
               <div className="text-lg num font-semibold text-zinc-900 mb-1">
                 {altman?.components?.['X3'] !== null && altman?.components?.['X3'] !== undefined
@@ -672,7 +758,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
               <p className="text-2xs text-zinc-500">Operating productivity of capital</p>
             </div>
 
-            <div className="p-4 rounded-lg bg-zinc-50 border border-zinc-100">
+            <div className="p-4 rounded-xl bg-gradient-to-br from-zinc-50 to-surface border border-zinc-200 shadow-card transition-shadow duration-200 hover:shadow-pop">
               <div className="text-xs font-semibold text-zinc-500 mb-1">X4: Book Equity / Liabilities</div>
               <div className="text-lg num font-semibold text-zinc-900 mb-1">
                 {altman?.components?.['X4'] !== null && altman?.components?.['X4'] !== undefined
@@ -687,7 +773,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
 
       {/* Expanded Breakdown Section 2: Piotroski F */}
       {expandedCards.piotroski && (
-        <div className="bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6">
+        <div className="bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-100">
             <div>
               <h4 className="text-base font-semibold tracking-tight text-zinc-900">Piotroski F 9-Signal Scorecard</h4>
@@ -749,7 +835,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
 
       {/* Expanded Breakdown Section 3: Beneish M */}
       {expandedCards.beneish && (
-        <div className="bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6">
+        <div className="bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-100">
             <div>
               <h4 className="text-base font-semibold tracking-tight text-zinc-900">Beneish M-Score Variables</h4>
@@ -766,7 +852,7 @@ export const HealthScores: React.FC<HealthScoresProps> = ({
             {Object.entries(beneishVarLabels).map(([varKey, meta]) => {
               const val = beneish?.components?.[varKey];
               return (
-                <div key={varKey} className="p-4 rounded-lg bg-zinc-50 border border-zinc-100">
+                <div key={varKey} className="p-4 rounded-xl bg-gradient-to-br from-zinc-50 to-surface border border-zinc-200 shadow-card transition-shadow duration-200 hover:shadow-pop">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-semibold text-zinc-900">{varKey}</span>
                     <span className="text-2xs font-mono font-medium text-zinc-500">

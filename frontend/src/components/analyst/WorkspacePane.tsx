@@ -25,7 +25,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const iconButton =
-  'inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-30';
+  'inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-brand-500/15 dark:hover:text-brand-300';
 
 interface ViewCardProps {
   item: BoardItem;
@@ -44,13 +44,14 @@ const ViewCard: React.FC<ViewCardProps> = ({ item, index, count, onPin, onRemove
       aria-label={view.title}
       data-view-id={view.id}
       data-pinned={pinned ? 'true' : 'false'}
-      className={`flex min-w-0 flex-col rounded-xl border bg-surface shadow-card transition-shadow duration-200 hover:shadow-pop ${
-        pinned ? 'border-indigo-300 ring-1 ring-indigo-100 dark:border-indigo-500/50 dark:ring-indigo-500/20' : 'border-zinc-200'
+      className={`relative flex min-w-0 flex-col rounded-2xl border bg-surface shadow-card transition-shadow duration-200 hover:shadow-soft ${
+        pinned ? 'border-brand-300 ring-1 ring-brand-100 dark:border-brand-500/50 dark:ring-brand-500/20' : 'border-zinc-200'
       }`}
     >
+      {pinned && <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-brand-gradient" />}
       <header className="flex items-start justify-between gap-2 border-b border-zinc-100 px-4 pb-2 pt-3">
         <div className="min-w-0">
-          <span className="text-2xs font-semibold uppercase tracking-wider text-zinc-500">
+          <span className="text-2xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-300">
             {TYPE_LABEL[view.type] ?? view.type}
           </span>
           <h3 className="truncate text-sm font-semibold tracking-tight text-zinc-900">{view.title}</h3>
@@ -61,7 +62,7 @@ const ViewCard: React.FC<ViewCardProps> = ({ item, index, count, onPin, onRemove
             aria-label={`${pinned ? 'Unpin' : 'Pin'} ${view.title}`}
             aria-pressed={pinned}
             onClick={() => onPin(view.id)}
-            className={`${iconButton} ${pinned ? 'text-indigo-600' : ''}`}
+            className={`${iconButton} ${pinned ? 'text-brand-600 dark:text-brand-300' : ''}`}
           >
             {pinned ? <PinOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Pin className="w-3.5 h-3.5" aria-hidden="true" />}
           </button>
@@ -108,12 +109,12 @@ const ExpandedModal: React.FC<{ item: BoardItem; onClose: () => void }> = ({ ite
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={item.view.title}
-        className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl bg-surface p-5 shadow-pop ring-1 ring-zinc-200"
+        className="w-full max-w-4xl max-h-[90vh] animate-scale-in overflow-y-auto rounded-2xl bg-surface p-5 shadow-pop ring-1 ring-zinc-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
@@ -122,7 +123,7 @@ const ExpandedModal: React.FC<{ item: BoardItem; onClose: () => void }> = ({ ite
             type="button"
             aria-label="Close expanded view"
             onClick={onClose}
-            className="inline-flex items-center justify-center w-8 h-8 rounded-md text-zinc-500 hover:bg-zinc-100"
+            className="inline-flex items-center justify-center w-8 h-8 rounded-md text-zinc-500 transition-colors duration-150 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -156,8 +157,8 @@ export const WorkspacePane: React.FC<WorkspacePaneProps> = ({ items, onPin, onRe
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 bg-surface p-8 text-center">
-          <LayoutGrid className="w-8 h-8 text-zinc-300 mx-auto mb-3" aria-hidden="true" />
+        <div className="rounded-2xl border border-dashed border-brand-200 bg-surface p-8 text-center dark:border-brand-500/30">
+          <LayoutGrid className="w-8 h-8 text-brand-300 mx-auto mb-3 dark:text-brand-500" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-zinc-800">The board is empty</h3>
           <p className="text-xs text-zinc-500 mt-1 max-w-md mx-auto">
             Ask a question on the left and the analyst will place charts, tables and filing quotes here. Pin the views you

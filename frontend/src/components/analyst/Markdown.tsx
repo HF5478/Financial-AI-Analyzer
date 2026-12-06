@@ -50,7 +50,7 @@ export const renderInline = (
       const label = token.slice(1, close);
       const href = token.slice(close + 2, -1);
       nodes.push(
-        <a key={key} href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline hover:text-indigo-900">
+        <a key={key} href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline underline-offset-2 decoration-brand-300 transition-colors hover:text-brand-900 dark:text-brand-300 dark:hover:text-brand-200">
           {label}
         </a>
       );
@@ -65,7 +65,7 @@ export const renderInline = (
             onClick={() => onCitation(cit)}
             title={cit.title}
             aria-label={`Citation ${token2}: ${cit.title}`}
-            className="mx-0.5 inline-flex items-center px-1.5 py-0 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[0.75em] font-semibold hover:bg-indigo-100 align-baseline"
+            className="mx-0.5 inline-flex items-center px-1.5 py-0 rounded-md bg-brand-50 text-brand-700 border border-brand-200 text-[0.75em] font-semibold align-baseline transition-colors duration-150 hover:bg-brand-100 hover:border-brand-300 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/30 dark:hover:bg-brand-500/25"
           >
             [{token2}]
           </button>

@@ -14,10 +14,9 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(function Card(
     <div
       ref={ref}
       className={[
-        'rounded-xl border border-zinc-200 bg-surface text-zinc-900',
+        'rounded-2xl border border-zinc-200 bg-surface text-zinc-900',
         flat ? '' : 'shadow-card',
         padded ? 'p-5' : '',
-        '',
         className,
       ].join(' ')}
       {...rest}

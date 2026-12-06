@@ -95,9 +95,9 @@ export const RatioTable: React.FC<RatioTableProps> = ({
       }));
 
   return (
-    <div className={`overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-card ${className}`}>
+    <div className={`overflow-hidden rounded-2xl border border-zinc-200 bg-surface shadow-card ${className}`}>
       {title && (
-        <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-zinc-100 bg-gradient-to-r from-indigo-50/60 via-transparent to-transparent px-5 py-4 dark:from-indigo-950/30">
           <h3 className="text-base font-semibold tracking-tight text-zinc-900">{title}</h3>
           <span className="text-xs font-medium text-zinc-500">
             {rows.length} {rows.length === 1 ? 'ratio' : 'ratios'}
@@ -110,9 +110,9 @@ export const RatioTable: React.FC<RatioTableProps> = ({
           No ratios available for this period.
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="max-h-[28rem] overflow-auto">
           <table className="w-full text-left text-sm" role="table">
-            <thead className="bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200">
+            <thead className="sticky top-0 z-10 bg-zinc-50 text-xs font-semibold uppercase tracking-wider text-zinc-500 shadow-[inset_0_-1px_0_0_rgb(228_228_231)]">
               <tr>
                 <th scope="col" className="px-5 py-3">Ratio</th>
                 <th scope="col" className="px-5 py-3 text-right">Value</th>
@@ -128,11 +128,11 @@ export const RatioTable: React.FC<RatioTableProps> = ({
                 const isOk = row.status === 'ok';
 
                 return (
-                  <tr key={row.key || idx} className="transition-colors hover:bg-zinc-50">
+                  <tr key={row.key || idx} className="even:bg-zinc-50/60 transition-colors hover:bg-indigo-50/50">
                     <td className="px-5 py-3 font-medium text-zinc-900">
                       <div>{label}</div>
                       {row.key && (
-                        <span className="num num text-xs text-zinc-500">{row.key}</span>
+                        <span className="num text-xs text-zinc-500">{row.key}</span>
                       )}
                     </td>
                     <td className="px-5 py-3 num text-right font-medium text-zinc-900">
@@ -145,7 +145,7 @@ export const RatioTable: React.FC<RatioTableProps> = ({
                       {isMissing && (
                         <span
                           data-testid="missing-input-badge"
-                          className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800"
+                          className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200"
                         >
                           missing input
                         </span>
@@ -161,7 +161,7 @@ export const RatioTable: React.FC<RatioTableProps> = ({
                       {isOk && (
                         <span
                           data-testid="ok-badge"
-                          className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800"
+                          className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-200"
                         >
                           ok
                         </span>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Send, Trash2, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Loader2, Send, Trash2, AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
 import type { Citation, Guard, ToolCall } from '../../api';
 import { Markdown } from './Markdown';
 
@@ -77,7 +77,7 @@ const Sources: React.FC<{ citations: Citation[]; onCitation: (c: Citation) => vo
     <ol className="mt-1 space-y-1 list-decimal pl-4">
       {citations.map((c) => (
         <li key={c.id}>
-          <button type="button" onClick={() => onCitation(c)} className="text-left text-indigo-700 hover:underline">
+          <button type="button" onClick={() => onCitation(c)} className="text-left font-medium text-brand-700 underline-offset-2 hover:underline dark:text-brand-300">
             {c.title}
           </button>
           {c.snippet && <span className="block text-zinc-500">{c.snippet}</span>}
@@ -104,9 +104,14 @@ export const ChatPane: React.FC<ChatPaneProps> = ({ entries, busy, offline, onSe
   };
 
   return (
-    <section aria-label="Chat" className="flex h-full min-h-[28rem] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-card">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100">
-        <h2 className="text-sm font-semibold text-zinc-900">Chat</h2>
+    <section aria-label="Chat" className="flex h-full min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-surface shadow-card">
+      <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-gradient text-white shadow-glow-sm">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <h2 className="text-sm font-semibold text-zinc-900">Chat</h2>
+        </div>
         {entries.length > 0 && (
           <button
             type="button"
@@ -132,7 +137,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({ entries, busy, offline, onSe
                   type="button"
                   disabled={offline || busy}
                   onClick={() => submit(p)}
-                  className="text-left text-sm px-3 py-2 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-indigo-50 hover:border-indigo-200 text-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="text-left text-sm px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-700 transition-[background-color,border-color,color,transform] duration-200 ease-smooth hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800 motion-safe:hover:-translate-y-px disabled:opacity-50 disabled:cursor-not-allowed dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-200"
                 >
                   {p}
                 </button>
@@ -145,7 +150,7 @@ export const ChatPane: React.FC<ChatPaneProps> = ({ entries, busy, offline, onSe
           if (e.role === 'user') {
             return (
               <div key={e.id} className="flex justify-end">
-                <div className="max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3.5 py-2 text-sm text-white shadow-sm whitespace-pre-wrap break-words">
+                <div className="max-w-[85%] rounded-2xl rounded-br-md bg-action-gradient px-3.5 py-2 text-sm text-white shadow-glow-sm whitespace-pre-wrap break-words">
                   {e.content}
                 </div>
               </div>
@@ -198,13 +203,13 @@ export const ChatPane: React.FC<ChatPaneProps> = ({ entries, busy, offline, onSe
             }
           }}
           placeholder={offline ? 'AI offline' : 'Ask about a company, compare tickers, search filings…'}
-          className="flex-1 resize-none rounded-lg border border-zinc-300 bg-surface px-3 py-2 text-sm text-zinc-900 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:bg-zinc-100 disabled:text-zinc-500"
+          className="flex-1 resize-none rounded-xl border border-zinc-300 bg-surface px-3 py-2 text-sm text-zinc-900 placeholder-zinc-500 transition-[border-color,box-shadow] duration-150 hover:border-brand-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:bg-zinc-100 disabled:text-zinc-500"
         />
         <button
           type="submit"
           aria-label="Send"
           disabled={offline || busy || draft.trim() === ''}
-          className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-indigo-600 text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-action-gradient text-white shadow-glow-sm transition-[box-shadow,filter,transform] duration-200 ease-smooth hover:shadow-glow hover:brightness-110 active:brightness-95 motion-safe:active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
         >
           <Send className="w-4 h-4" aria-hidden="true" />
         </button>

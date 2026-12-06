@@ -64,7 +64,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   }
 
   return (
-    <div className={`rounded-xl border border-zinc-200 bg-surface shadow-card p-5 ${className}`}>
+    <div className={`rounded-2xl border border-zinc-200 bg-surface shadow-card p-5 sm:p-6 transition-shadow duration-200 hover:shadow-pop ${className}`}>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
         <div>
           <h3 className="font-semibold text-zinc-900 text-base">Multi-Year Financial Trends</h3>
@@ -75,9 +75,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <button
             type="button"
             onClick={() => setChartMode('combined')}
-            className={`rounded-md px-2.5 py-1 transition-colors ${
+            className={`rounded-md px-2.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               chartMode === 'combined'
-                ? 'bg-surface text-zinc-900 shadow-card font-semibold'
+                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm font-semibold'
                 : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
@@ -86,9 +86,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <button
             type="button"
             onClick={() => setChartMode('margins')}
-            className={`rounded-md px-2.5 py-1 transition-colors ${
+            className={`rounded-md px-2.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               chartMode === 'margins'
-                ? 'bg-surface text-zinc-900 shadow-card font-semibold'
+                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm font-semibold'
                 : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
@@ -101,6 +101,16 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         {chartMode === 'combined' ? (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
+              <defs>
+                <linearGradient id="trendRevenueFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0ea5e9" />
+                  <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.6} />
+                </linearGradient>
+                <linearGradient id="trendNetIncomeFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" />
+                  <stop offset="100%" stopColor="#34d399" stopOpacity={0.6} />
+                </linearGradient>
+              </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis dataKey="year" tick={{ fontSize: 12, fill: '#64748b' }} />
               <YAxis
@@ -131,8 +141,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 }}
               />
               <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-              <Bar yAxisId="left" dataKey="revenue" name="Revenue ($B)" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-              <Bar yAxisId="left" dataKey="netIncome" name="Net Income ($B)" fill="#10b981" radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="left" dataKey="revenue" name="Revenue ($B)" fill="url(#trendRevenueFill)" radius={[6, 6, 0, 0]} />
+              <Bar yAxisId="left" dataKey="netIncome" name="Net Income ($B)" fill="url(#trendNetIncomeFill)" radius={[6, 6, 0, 0]} />
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -140,7 +150,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 name="Gross Margin (%)"
                 stroke="#f59e0b"
                 strokeWidth={2}
-                dot={{ r: 3 }}
+                dot={{ r: 3.5, strokeWidth: 2, fill: '#ffffff' }}
               />
               <Line
                 yAxisId="right"
@@ -149,7 +159,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 name="Operating Margin (%)"
                 stroke="#8b5cf6"
                 strokeWidth={2}
-                dot={{ r: 3 }}
+                dot={{ r: 3.5, strokeWidth: 2, fill: '#ffffff' }}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -179,7 +189,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 name="Gross Margin"
                 stroke="#f59e0b"
                 strokeWidth={2.5}
-                dot={{ r: 4 }}
+                dot={{ r: 4.5, strokeWidth: 2, fill: '#ffffff' }}
               />
               <Line
                 type="monotone"
@@ -187,15 +197,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 name="Operating Margin"
                 stroke="#8b5cf6"
                 strokeWidth={2.5}
-                dot={{ r: 4 }}
+                dot={{ r: 4.5, strokeWidth: 2, fill: '#ffffff' }}
               />
               <Line
                 type="monotone"
                 dataKey="netMargin"
                 name="Net Margin"
-                stroke="#10b981"
+                stroke="#06b6d4"
                 strokeWidth={2.5}
-                dot={{ r: 4 }}
+                dot={{ r: 4.5, strokeWidth: 2, fill: '#ffffff' }}
               />
             </LineChart>
           </ResponsiveContainer>

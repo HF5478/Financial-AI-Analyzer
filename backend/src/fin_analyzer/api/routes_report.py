@@ -6,6 +6,7 @@ Per Section 5.3 and Task 9 of Financial AI Analyzer Design Document.
 from __future__ import annotations
 
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -21,7 +22,7 @@ from fin_analyzer.api.schemas import (
     SectionReportResponse,
 )
 from fin_analyzer.config import Settings, get_settings
-from fin_analyzer.insight.full_report import generate_full_report
+from fin_analyzer.insight.full_report import generate_full_report, get_cached_full_report
 from fin_analyzer.insight.llm import BackendUnavailable
 from fin_analyzer.insight.sections import SECTIONS, SECTIONS_BY_ID
 from fin_analyzer.insight.writer import generate_section
@@ -44,6 +45,35 @@ def get_report_sections() -> list[SectionItemResponse]:
         SectionItemResponse(id=s.id, title=s.title, available=True)
         for s in SECTIONS
     ]
+
+
+@router.get(
+    "/companies/{ticker}/report",
+    response_model=FullReportResponse,
+)
+def get_saved_company_report(
+    ticker: str,
+    fy: int | None = None,
+    backend: Literal["local", "openrouter", "gemini"] = "local",
+    judge: bool = False,
+    settings: Settings = Depends(get_settings),
+) -> FullReportResponse:
+    """Return an already-generated report from the cache without calling a model.
+
+    404 when nothing is saved (never generated, expired after 7 days, or settings differ).
+    """
+    coverage_list = get_coverage_list()
+    matches = [c for c in coverage_list if c.ticker.upper() == ticker.strip().upper()]
+    if not matches:
+        raise HTTPException(status_code=404, detail=f"Company '{ticker}' not found")
+    company = matches[0]
+    year = fy if fy is not None else date.today().year - 1
+    payload = get_cached_full_report(
+        company.ticker, year, backend, judge, settings=_resolve_settings(settings)
+    )
+    if payload is None:
+        raise HTTPException(status_code=404, detail="No saved report")
+    return FullReportResponse(**payload)
 
 
 @router.post(

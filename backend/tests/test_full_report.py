@@ -16,6 +16,7 @@ from fin_analyzer.insight.full_report import (
     CACHE_TTL_DAYS,
     FULL_REPORT_MAX_TOKENS,
     generate_full_report,
+    get_cached_full_report,
     split_headings,
 )
 from fin_analyzer.insight.guard import verify_numbers
@@ -218,7 +219,7 @@ def test_cache_entry_uses_seven_day_ttl(company, entries, excerpts, settings, mo
 
     monkeypatch.setattr(Cache, "put", spy_put)
     _run(company, entries, excerpts, settings, FakeLLM())
-    assert seen == [("report_full_v1:AAPL:2024:spark-x2.5-4b", CACHE_TTL_DAYS)]
+    assert seen == [("report_full_v3:AAPL:2024:spark-x2.5-4b", CACHE_TTL_DAYS)]
     assert CACHE_TTL_DAYS == 7
 
 
@@ -336,3 +337,49 @@ def test_per_section_endpoint_still_registered() -> None:
     resp = client.get("/api/report/sections")
     assert resp.status_code == 200
     assert len(resp.json()) == 10
+
+
+def test_get_cached_full_report_is_read_only(company, entries, excerpts, settings) -> None:
+    # Nothing saved yet: no model call, no result.
+    assert get_cached_full_report("AAPL", 2024, settings=settings) is None
+
+    llm = FakeLLM()
+    _run(company, entries, excerpts, settings, llm)
+    assert len(llm.calls) == 1
+
+    saved = get_cached_full_report("AAPL", 2024, settings=settings)
+    assert saved is not None
+    assert saved["cached"] is True
+    assert saved["markdown"].startswith("## Executive Summary")
+    assert len(llm.calls) == 1  # reading never generates
+
+    # Different year or judge setting means a different cache key.
+    assert get_cached_full_report("AAPL", 2023, settings=settings) is None
+    assert get_cached_full_report("AAPL", 2024, judge=True, settings=settings) is None
+
+
+def test_get_saved_report_route(company, entries, excerpts, settings, monkeypatch) -> None:
+    monkeypatch.setattr(routes_report, "get_settings", lambda: settings)
+    monkeypatch.setattr(routes_report, "get_coverage_list", lambda: [company])
+    app.dependency_overrides[routes_report.get_settings] = lambda: settings
+    try:
+        client = TestClient(app)
+        assert client.get("/api/companies/aapl/report?fy=2024").status_code == 404
+
+        _run(company, entries, excerpts, settings, FakeLLM())
+        resp = client.get("/api/companies/aapl/report?fy=2024")
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["cached"] is True
+        assert body["ticker"] == "AAPL"
+
+        assert client.get("/api/companies/zzzz/report?fy=2024").status_code == 404
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_empty_model_response_is_not_cached(company, entries, excerpts, settings) -> None:
+    empty = FakeLLM(text="   ")
+    with pytest.raises(BackendUnavailable, match="empty response"):
+        _run(company, entries, excerpts, settings, empty)
+    assert get_cached_full_report("AAPL", 2024, settings=settings) is None

@@ -151,7 +151,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ ticker, className = '' }
   };
 
   return (
-    <div className={`rounded-xl border border-zinc-200 bg-surface shadow-card p-5 ${className}`} data-testid="price-chart">
+    <div className={`rounded-2xl border border-zinc-200 bg-surface shadow-card p-5 sm:p-6 transition-shadow duration-200 hover:shadow-pop ${className}`} data-testid="price-chart">
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 mb-4">
         <div>
           <h3 className="font-semibold text-zinc-900 text-base">Stock Price — {ticker.toUpperCase()}</h3>
@@ -162,7 +162,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ ticker, className = '' }
                   {fmtPrice(summary.last)}
                 </span>
                 <span
-                  className={`text-sm font-semibold font-mono ${up ? 'text-emerald-600' : 'text-rose-600'}`}
+                  className={`text-sm font-semibold font-mono ${up ? 'text-emerald-700' : 'text-rose-600'}`}
                   data-testid="price-change"
                 >
                   {fmtSigned(summary.change_abs)}
@@ -193,8 +193,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({ ticker, className = '' }
                 onClick={() => setRange(r.key)}
                 aria-pressed={range === r.key}
                 data-testid={`range-${r.key}`}
-                className={`rounded-md px-2.5 py-1 transition-colors ${
-                  range === r.key ? 'bg-surface text-zinc-900 shadow-card font-semibold' : 'text-zinc-500 hover:text-zinc-700'
+                className={`rounded-md px-2.5 py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  range === r.key
+                    ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm font-semibold'
+                    : 'text-zinc-600 hover:text-zinc-900 hover:bg-surface/70'
                 }`}
               >
                 {r.label}
@@ -207,7 +209,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ ticker, className = '' }
               checked={compare}
               onChange={(e) => setCompare(e.target.checked)}
               data-testid="compare-sp500"
-              className="rounded border-zinc-300"
+              className="h-3.5 w-3.5 rounded border-zinc-300 accent-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500"
             />
             Compare to S&amp;P 500
           </label>
@@ -247,7 +249,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({ ticker, className = '' }
                   width={56}
                   tickFormatter={(v: number) => (showCompare ? v.toFixed(0) : `$${v.toFixed(0)}`)}
                 />
-                <Tooltip content={tooltipContent as never} />
+                <Tooltip
+                  content={tooltipContent as never}
+                  cursor={{ stroke: '#a5b4fc', strokeWidth: 1, strokeDasharray: '3 3' }}
+                />
                 <Area
                   type="monotone"
                   dataKey="stock"
@@ -256,10 +261,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({ ticker, className = '' }
                   fill="url(#priceFill)"
                   dot={false}
                   isAnimationActive={false}
+                  activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff' }}
                   name={ticker.toUpperCase()}
                 />
                 {showCompare && (
-                  <Line type="monotone" dataKey="bench" stroke="#6b7280" strokeWidth={1.5} dot={false} isAnimationActive={false} name="S&P 500" />
+                  <Line type="monotone" dataKey="bench" stroke="#f59e0b" strokeWidth={1.75} strokeDasharray="5 3" dot={false} isAnimationActive={false} name="S&P 500" />
                 )}
                 {events.map((e) => (
                   <ReferenceLine
@@ -279,7 +285,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ ticker, className = '' }
                 <BarChart data={rows} syncId="price" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
                   <XAxis dataKey="date" hide />
                   <YAxis hide width={56} />
-                  <Bar dataKey="volume" fill="#c7d2fe" isAnimationActive={false} />
+                  <Bar dataKey="volume" fill="#a5b4fc" radius={[2, 2, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

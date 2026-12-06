@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { ModelSignals, probTone, formatContribution } from './ModelSignals';
 import { ModelsResponse } from '../api';
@@ -145,5 +145,39 @@ describe('ModelSignals Component', () => {
     render(<ModelSignals error="API Error (500): boom" />);
     expect(screen.getByTestId('models-error')).toHaveTextContent('Failed to load model signals');
     expect(screen.getByText('API Error (500): boom')).toBeInTheDocument();
+  });
+});
+
+
+describe('ModelSignals expandable details', () => {
+  it('starts collapsed and toggles details from the button', () => {
+    render(<ModelSignals models={trained()} />);
+    const btn = screen.getByRole('button', { name: /show details/i });
+    expect(btn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('earnings-details')).not.toBeInTheDocument();
+
+    fireEvent.click(btn);
+    const details = screen.getByTestId('earnings-details');
+    expect(screen.getByRole('button', { name: /hide details/i })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(details).getByText('The model leans toward earnings growth')).toBeInTheDocument();
+    expect(within(details).getByText('Test accuracy')).toBeInTheDocument();
+    expect(within(details).getByText('+6.0 pp')).toBeInTheDocument();
+    expect(within(details).getByTestId('earnings-driver-bars')).toHaveTextContent('EPS growth');
+
+    fireEvent.click(screen.getByRole('button', { name: /hide details/i }));
+    expect(screen.queryByTestId('earnings-details')).not.toBeInTheDocument();
+  });
+
+  it('toggles when the card itself is clicked, but not when the details panel is clicked', () => {
+    render(<ModelSignals models={trained()} />);
+    fireEvent.click(screen.getByTestId('model-earnings'));
+    const details = screen.getByTestId('earnings-details');
+    fireEvent.click(details);
+    expect(screen.getByTestId('earnings-details')).toBeInTheDocument();
+  });
+
+  it('has no toggle when there is no prediction', () => {
+    render(<ModelSignals models={{ earnings: { ...trained().earnings!, prediction: null } }} />);
+    expect(screen.queryByRole('button', { name: /details/i })).not.toBeInTheDocument();
   });
 });

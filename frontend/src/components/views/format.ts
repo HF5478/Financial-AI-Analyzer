@@ -42,7 +42,7 @@ export const formatChangePct = (v: number | null | undefined): string => {
 /** Text colour for a change value: emerald up, rose down, gray flat or missing. */
 export const changeClass = (v: number | null | undefined): string => {
   if (!isFiniteNumber(v) || v === 0) return "text-zinc-500";
-  return v > 0 ? "text-emerald-600" : "text-rose-600";
+  return v > 0 ? "text-emerald-700" : "text-rose-600";
 };
 
 /** Only http(s) links may be rendered as anchors. */

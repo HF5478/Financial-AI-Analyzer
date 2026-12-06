@@ -155,6 +155,14 @@ def format_value(value: float, unit: str) -> str:
             return f"{MINUS}{abs(rounded):.2f}x"
         return f"{rounded:.2f}x"
 
+    if unit == "USD/shares":
+        rounded = round(val_float, 2)
+        if rounded == 0.0:
+            return "$0.00"
+        if rounded < 0:
+            return f"{MINUS}${abs(rounded):.2f}"
+        return f"${rounded:.2f}"
+
     if unit == "USD":
         abs_val = abs(val_float)
         if round(abs_val, 1) == 0.0:

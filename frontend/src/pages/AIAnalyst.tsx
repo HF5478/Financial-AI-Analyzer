@@ -143,9 +143,9 @@ export const AIAnalyst: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl animate-fade-up space-y-4 px-4 py-6 sm:px-6 lg:px-8">
       {offline && (
-        <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:text-amber-200">
+        <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-sm dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           {OFFLINE_MESSAGE}
         </div>
       )}
@@ -173,8 +173,8 @@ export const AIAnalyst: React.FC = () => {
         </div>
       </div>
 
-      <p className="text-xs text-zinc-500 text-center pt-2">
-        Educational analysis. Not investment advice.
+      <p className="text-center pt-2 text-xs text-zinc-500">
+        <span className="sr-only">Educational analysis. Not investment advice.</span>
         {status?.available && status.model && <span className="ml-2 text-zinc-500">Model: {status.model}</span>}
       </p>
     </div>

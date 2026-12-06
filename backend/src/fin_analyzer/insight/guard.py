@@ -81,7 +81,7 @@ _FISCAL_PATTERN = (
 )
 
 # 2. Ordinals: 1st, 2nd, 3rd, 4th, etc.
-_ORDINAL_PATTERN = r"(?<![a-zA-Z0-9_])\d+(?:st|nd|rd|th)(?![a-zA-Z0-9_])"
+_ORDINAL_PATTERN = r"(?<![a-zA-Z0-9_])\d+(?:\.\d+)?(?:st|nd|rd|th)(?![a-zA-Z0-9_])"
 
 # 3. Parentheses accounting numbers: e.g. (45.0) million, ($45.0) million, ($45.0 million), (45.0)
 _PAREN_PREFIX = rf"(?:\$?\s*{_PREFIX_CHARS}|\$|{_PREFIX_CHARS}\s*\$?)"
@@ -194,6 +194,22 @@ def extract_numbers(text: str) -> list[NumberMention]:
 
         # Group 2: Ordinal (1st, 2nd, 3rd, etc.)
         if match.group(2) is not None:
+            # A decimal ordinal such as "35.5th" is a percentile rank: check it as a percentage
+            # against the ledger instead of splitting it into "35" and ".5th".
+            if "." in raw_text:
+                digits = re.match(r"\d+\.\d+", raw_text)
+                if digits:
+                    mentions.append(
+                        NumberMention(
+                            text=raw_text,
+                            start=start,
+                            end=end,
+                            value=float(digits.group(0)),
+                            unit="pct",
+                            decimals=len(digits.group(0).split(".")[1]),
+                        )
+                    )
+                    continue
             num_match = re.search(r"\d+", raw_text)
             val = float(num_match.group(0)) if num_match else 0.0
             mentions.append(
@@ -310,7 +326,7 @@ def verify_numbers(text: str, entries: list[LedgerEntry]) -> GuardResult:
         # Check unit compatibility with ledger entries
         scale = _extract_scale(mention.text)
         if mention.unit == "USD":
-            compat_units = {"USD"}
+            compat_units = {"USD", "USD/shares"}
         elif mention.unit == "pct":
             compat_units = {"pct"}
         elif mention.unit == "pp":

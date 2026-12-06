@@ -16,6 +16,7 @@ class HealthResponse(BaseModel):
     lmstudio_reachable: bool
     openrouter_configured: bool
     judge_enabled: bool
+    gemini_configured: bool = False
 
 
 class CompanyResponse(BaseModel):
@@ -26,6 +27,15 @@ class CompanyResponse(BaseModel):
     cik: int
     sic: int
     sic_description: str
+
+
+class SectorGroupResponse(BaseModel):
+    """Coverage companies sharing a SIC major group (first two SIC digits), for the sector heat map."""
+
+    sector: str
+    sic_group: str
+    count: int
+    companies: list[CompanyResponse]
 
 
 class FactValueResponse(BaseModel):
@@ -137,7 +147,7 @@ class GenerateReportRequest(BaseModel):
     """Payload to request section insight generation."""
 
     fy: int
-    backend: Literal["local", "openrouter"] = "local"
+    backend: Literal["local", "openrouter", "gemini"] = "local"
     judge: bool = False
 
 
@@ -188,7 +198,7 @@ class FullReportRequest(BaseModel):
     """Payload to generate the single consolidated report."""
 
     fy: int | None = None
-    backend: Literal["local", "openrouter"] = "local"
+    backend: Literal["local", "openrouter", "gemini"] = "local"
     judge: bool = False
     refresh: bool = False
 
@@ -249,7 +259,7 @@ class ChatRequest(BaseModel):
 
     question: str = Field(min_length=1, max_length=1000)
     fy: int
-    backend: Literal["local", "openrouter"] = "local"
+    backend: Literal["local", "openrouter", "gemini"] = "local"
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
 
 

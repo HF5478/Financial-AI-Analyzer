@@ -20,6 +20,37 @@
   --zinc-900: 24 24 27;
   --zinc-950: 9 9 11;
   --surface: 255 255 255;
+
+  /* Brand scale (indigo). Rebrand here; `brand-*` utilities follow. */
+  --brand-50: 238 242 255;
+  --brand-100: 224 231 255;
+  --brand-200: 199 210 254;
+  --brand-300: 165 180 252;
+  --brand-400: 129 140 248;
+  --brand-500: 99 102 241;
+  --brand-600: 79 70 229;
+  --brand-700: 67 56 202;
+  --brand-800: 55 48 163;
+  --brand-900: 49 46 129;
+  --brand-950: 30 27 75;
+
+  /* Gradient stops: `bg-action-gradient` (buttons) and `bg-brand-gradient` (decor). */
+  --grad-start: 79 70 229; /* indigo-600 */
+  --grad-mid: 124 58 237; /* violet-600 */
+  --grad-end: 192 38 211; /* fuchsia-600 */
+  /* Text gradient (`.text-gradient`) stops, tuned for contrast on each theme. */
+  --text-grad-a: 79 70 229;
+  --text-grad-b: 109 40 217;
+  /* Strength of the ambient page glow (`.app-canvas`). */
+  --glow-alpha: 0.14;
+
+  /* Categorical chart palette. Mirrors the light series in lib/theme.ts (`chart-1..5`). */
+  --chart-1: 79 70 229;
+  --chart-2: 5 150 105;
+  --chart-3: 217 119 6;
+  --chart-4: 225 29 72;
+  --chart-5: 124 58 237;
+
   color-scheme: light;
 }
 
@@ -36,12 +67,25 @@
   --zinc-900: 244 244 245;
   --zinc-950: 250 250 250;
   --surface: 24 24 27;
+
+  /* Accent tuning for dark surfaces (brand scale itself is shared). */
+  --text-grad-a: 165 180 252;
+  --text-grad-b: 196 181 253;
+  --glow-alpha: 0.22;
+
+  --chart-1: 129 140 248;
+  --chart-2: 52 211 153;
+  --chart-3: 251 191 36;
+  --chart-4: 248 113 113;
+  --chart-5: 167 139 250;
+
   color-scheme: dark;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: rgb(var(--zinc-300)) transparent;
   }
   body {
     @apply bg-zinc-50 text-zinc-900 font-sans antialiased min-h-screen;
@@ -49,13 +93,28 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  a,
+  button,
+  label,
+  select,
+  summary,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
   :focus-visible {
-    outline: 2px solid rgb(99 102 241 / 0.7);
+    outline: 2px solid rgb(var(--brand-500) / 0.9);
     outline-offset: 2px;
     border-radius: 4px;
   }
   ::selection {
-    background: rgb(99 102 241 / 0.25);
+    background: rgb(var(--brand-500) / 0.25);
   }
 }
 
@@ -63,6 +122,46 @@
   /* Tabular figures for any financial number. */
   .num {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Ambient page canvas: soft brand/fuchsia glow at the top, flat zinc below. */
+  .app-canvas {
+    background-color: rgb(var(--zinc-50));
+    background-image:
+      radial-gradient(70rem 32rem at 8% -12%, rgb(var(--grad-start) / var(--glow-alpha)), transparent 70%),
+      radial-gradient(60rem 28rem at 96% -8%, rgb(var(--grad-end) / var(--glow-alpha)), transparent 70%),
+      radial-gradient(90rem 24rem at 50% 108%, rgb(var(--grad-mid) / var(--glow-alpha)), transparent 72%);
+    background-repeat: no-repeat;
+  }
+
+  /* Gradient text for display headings. Colours come from theme-aware tokens. */
+  .text-gradient {
+    background-image: linear-gradient(90deg, rgb(var(--text-grad-a)), rgb(var(--text-grad-b)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Footer market wave: layers drift left and loop seamlessly (svg is 200% wide). */
+@keyframes wave-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.animate-wave-slow { animation: wave-drift 38s linear infinite; }
+.animate-wave-mid { animation: wave-drift 26s linear infinite; }
+.animate-wave-fast { animation: wave-drift 17s linear infinite; }
+
+/* Honour reduced motion for decorative looping and entrance animations. Spinners stay so loading remains visible. */
+@media (prefers-reduced-motion: reduce) {
+  /* Footer wave: keep a very slow, gentle drift instead of removing it entirely. */
+  .animate-wave-slow, .animate-wave-mid, .animate-wave-fast { animation-duration: 140s; }
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
   }
 }
 
@@ -504,3 +603,45 @@
 .dark .hover\:border-pink-200:hover { border-color: rgb(236 72 153 / 0.45); }
 .dark .hover\:border-pink-300:hover { border-color: rgb(236 72 153 / 0.45); }
 .dark .hover\:text-pink-700:hover, .dark .hover\:text-pink-800:hover, .dark .hover\:text-pink-900:hover { color: rgb(249 168 212); }
+
+/* ---------------------------------------------------------------------------
+ * Gauge rings (HealthScores). The circle uses pathLength=100, so the dash
+ * offset runs from 100 (empty) to its inline final value. The sweep only runs
+ * when motion is allowed; reduced-motion users get the final state.
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .gauge-ring-fill {
+    animation: gauge-ring-sweep 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes gauge-ring-sweep {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+/* Sector map: idle drift on tiles and a panel that grows out of the clicked tile. */
+@keyframes tile-drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes panel-morph {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-tile-drift { animation: tile-drift 7s ease-in-out infinite; }
+.animate-panel-morph { animation: panel-morph 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Reduced motion: keep the effects but make them gentler (smaller drift, fade-only panel). */
+@keyframes tile-drift-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes panel-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-tile-drift { animation: tile-drift-soft 9s ease-in-out infinite; }
+  .animate-panel-morph { animation: panel-fade 300ms ease-out both; }
+}

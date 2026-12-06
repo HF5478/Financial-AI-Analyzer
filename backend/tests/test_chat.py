@@ -86,7 +86,7 @@ def test_chat_messages_structure(company: Company, ledger: Ledger) -> None:
     assert "[R1] Supply risk." in msgs[1]["content"]
     assert [m["role"] for m in msgs[2:]] == ["user", "assistant", "user"]
     assert msgs[-1]["content"] == "Question: What is revenue?"
-    for phrase in ("not in the data", "150 words", "brackets"):
+    for phrase in ("not in the data", "250 words", "brackets"):
         assert phrase in CHAT_SYSTEM_PROMPT
 
 

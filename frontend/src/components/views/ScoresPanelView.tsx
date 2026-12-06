@@ -56,9 +56,9 @@ const cellValue = (entry: ScoreEntry | undefined, digits: number, probability?: 
 export const ScoresPanelView: React.FC<RendererProps<ScoresPanelData>> = ({ data }) => {
   if (data.tickers.length === 0) return <EmptyNote>No scores to show.</EmptyNote>;
   return (
-    <div className="overflow-x-auto">
+    <div className="max-h-96 overflow-auto rounded-lg border border-zinc-200">
       <table className="min-w-full text-sm" data-testid="scores-panel">
-        <thead>
+        <thead className="sticky top-0 z-10 bg-zinc-50 shadow-[inset_0_-1px_0_0_rgb(228_228_231)]">
           <tr className="text-left text-xs text-zinc-500 uppercase tracking-wide">
             <th className="py-2 pr-4 font-semibold">Score</th>
             {data.tickers.map((t) => (
@@ -68,7 +68,7 @@ export const ScoresPanelView: React.FC<RendererProps<ScoresPanelData>> = ({ data
         </thead>
         <tbody className="divide-y divide-zinc-100">
           {SCORE_ROWS.map(({ key, label, digits, probability }) => (
-            <tr key={key} data-testid={`scores-row-${key}`}>
+            <tr key={key} data-testid={`scores-row-${key}`} className="even:bg-zinc-50/60 hover:bg-indigo-50/50 transition-colors">
               <td className="py-2 pr-4 text-zinc-700">{label}</td>
               {data.tickers.map((t) => {
                 const entry = data.scores[t]?.[key];

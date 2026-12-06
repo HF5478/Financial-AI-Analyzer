@@ -5,3 +5,7 @@ export type { BadgeTone, BadgeProps } from './Badge';
 export { Button } from './Button';
 export type { ButtonProps, ButtonVariant, ButtonSize } from './Button';
 export { Skeleton } from './Skeleton';
+export { CompanyLogo } from './CompanyLogo';
+export type { CompanyLogoProps } from './CompanyLogo';
+export { BrandMark } from './BrandMark';
+export type { BrandMarkProps } from './BrandMark';

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,10 @@ class Settings(BaseSettings):
     writer_model_local: str = "spark-x2.5-4b"
     openrouter_api_key: str | None = None
     writer_model_api: str = "deepseek/deepseek-v4.1-flash"
+    gemini_api_key: str | None = None
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    writer_model_gemini: str = "gemini-3.5-flash"
+    judge_backend: Literal["openrouter", "gemini"] = "openrouter"
     judge_model: str | None = None
     judge_enabled: bool = True
     agent_model: str = "deepseek/deepseek-v4.1-flash-1017"

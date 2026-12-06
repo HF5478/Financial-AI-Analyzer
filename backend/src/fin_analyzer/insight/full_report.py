@@ -2,7 +2,7 @@
 
 Produces ONE Markdown report covering every fixed section topic (Section 4.4 ordering) in a
 single LLM completion, bracketed by an Executive Summary and a Bottom Line:
-  1. Cache lookup (report_full_v1 key, 7-day TTL) unless refresh is requested.
+  1. Cache lookup (report_full_v3 key, 7-day TTL) unless refresh is requested.
   2. Ledger build (shared with per-section generation) and 10-K excerpt retrieval.
   3. One grounded prompt over the union of section ledger tags.
   4. Deterministic numeric guard over the whole report and per ## heading.
@@ -21,19 +21,25 @@ from typing import Any, Literal
 from fin_analyzer.config import Settings, get_settings
 from fin_analyzer.edgar.coverage_list import Company, find_company, load_coverage_list
 from fin_analyzer.edgar.filing_text import get_10k_sections
-from fin_analyzer.insight.guard import CheckedMention, verify_numbers
+from fin_analyzer.insight.guard import CheckedMention, GuardResult, verify_numbers
 from fin_analyzer.insight.judge import JudgeVerdict, judge_section
 from fin_analyzer.insight.ledger import Ledger
-from fin_analyzer.insight.llm import LLMClient, get_judge, get_writer
+from fin_analyzer.insight.llm import BackendUnavailable, LLMClient, get_judge, get_writer
 from fin_analyzer.insight.prompts import Excerpt, full_report_messages
 from fin_analyzer.insight.retrieval import ExcerptIndex, chunk
 from fin_analyzer.insight.sections import SECTIONS
 from fin_analyzer.insight.writer import _find_coverage_list_path, build_company_ledger
 from fin_analyzer.storage.cache import Cache
 
-__all__ = ["CACHE_TTL_DAYS", "CACHE_VERSION", "FULL_REPORT_MAX_TOKENS", "generate_full_report"]
+__all__ = [
+    "CACHE_TTL_DAYS",
+    "CACHE_VERSION",
+    "FULL_REPORT_MAX_TOKENS",
+    "generate_full_report",
+    "get_cached_full_report",
+]
 
-CACHE_VERSION = "report_full_v1"
+CACHE_VERSION = "report_full_v3"
 CACHE_TTL_DAYS = 7
 FULL_REPORT_MAX_TOKENS = 8000
 
@@ -96,6 +102,75 @@ def _mention_counts(checked: list[CheckedMention]) -> tuple[int, int, list[str]]
     return len(cited), verified, unverified
 
 
+_HEADING_MAX_WORDS = 12
+_MIN_PASSAGE_WORDS = 25
+
+
+def _merge_headings(chunks: list[Excerpt], prefix: str) -> list[Excerpt]:
+    """Fold short heading-only chunks into the paragraph that follows, then drop tiny fragments.
+
+    The chunker splits on blank lines, so section titles such as "OVERVIEW" become chunks of their
+    own. Cited on their own they say nothing, so a heading is kept as the first line of the passage
+    it introduces. Chunk ids are renumbered so they stay contiguous.
+    """
+    merged: list[str] = []
+    pending: list[str] = []
+    for exc in chunks:
+        words = exc.text.split()
+        is_heading = len(words) <= _HEADING_MAX_WORDS and not exc.text.rstrip().endswith((".", ";", ":"))
+        if is_heading:
+            pending.append(exc.text.strip())
+            continue
+        text = "\n".join([*pending, exc.text.strip()]) if pending else exc.text.strip()
+        pending = []
+        if len(text.split()) >= _MIN_PASSAGE_WORDS:
+            merged.append(text)
+    item = chunks[0].item if chunks else ""
+    return [Excerpt(id=f"{prefix}{i}", item=item, text=t) for i, t in enumerate(merged, start=1)]
+
+
+def _supported_by_excerpt(mention_text: str, unit: str, excerpts: list[Excerpt]) -> str | None:
+    """Return the id of a cited 10-K passage that states this figure verbatim, if any.
+
+    Figures such as segment revenue live in the filing text rather than in the structured fact
+    ledger. They are accepted only when the exact digits appear in a passage the report cites,
+    and never for short, ambiguous numbers.
+    """
+    core = re.search(r"\d[\d,]*(?:\.\d+)?", mention_text)
+    if not core:
+        return None
+    digits = core.group(0).rstrip(",")
+    significant = digits.replace(",", "").replace(".", "")
+    if "." not in digits and len(significant) < 4 and unit != "pct":
+        return None
+    if unit == "pct":
+        pattern = rf"(?<![\d.,]){re.escape(digits)}\s?(?:%|percent)"
+    else:
+        pattern = rf"(?<![\d.,]){re.escape(digits)}(?![\d])"
+    for exc in excerpts:
+        if re.search(pattern, exc.text):
+            return exc.id
+    return None
+
+
+def _with_excerpt_support(result: GuardResult, excerpts: list[Excerpt] | None) -> GuardResult:
+    """Promote unverified mentions that a cited filing passage states verbatim."""
+    if not excerpts:
+        return result
+    updated: list[CheckedMention] = []
+    for item in result.mentions:
+        if item.status == "unverified":
+            exc_id = _supported_by_excerpt(item.mention.text, item.mention.unit, excerpts)
+            if exc_id is not None:
+                updated.append(CheckedMention(mention=item.mention, status="verified", entry_id=exc_id))
+                continue
+        updated.append(item)
+    verified = sum(1 for m in updated if m.status == "verified")
+    unverified = sum(1 for m in updated if m.status == "unverified")
+    checkable = verified + unverified
+    return GuardResult(mentions=updated, unsupported_rate=(unverified / checkable) if checkable else None)
+
+
 def _retrieve_excerpts(company: Company, fy: int, cfg: Settings) -> list[Excerpt]:
     """Retrieve top 10-K excerpts from Item 1A (risks) and Item 7 (MD&A) for citations."""
     cache = Cache(cfg.cache_db)
@@ -114,7 +189,7 @@ def _retrieve_excerpts(company: Company, fy: int, cfg: Settings) -> list[Excerpt
     for item, (prefix, query) in queries.items():
         try:
             text = get_10k_sections(company.ticker, fy, cache=cache).get(item, "")
-            chunks = chunk(text, item=item, id_prefix=prefix) if text else []
+            chunks = _merge_headings(chunk(text, item=item, id_prefix=prefix), prefix) if text else []
             if not chunks:
                 continue
             retrieved = ExcerptIndex.build(chunks).search(query, k=4) or chunks[:4]
@@ -136,10 +211,37 @@ def _resolve_company(ticker: str, cfg: Settings) -> Company:
     return exact[0] if exact else candidates[0]
 
 
+def get_cached_full_report(
+    ticker: str,
+    fy: int,
+    backend: Literal["local", "openrouter", "gemini"] = "local",
+    judge: bool = False,
+    *,
+    settings: Settings | None = None,
+    cache: Cache | None = None,
+) -> dict[str, Any] | None:
+    """Return the saved report for this company, year, model and judge setting, or None.
+
+    Read-only: it never calls a model, so it is safe to use when a page opens.
+    """
+    cfg = settings or get_settings()
+    store = cache or Cache(cfg.cache_db)
+    key = _cache_key(ticker, fy, _writer_model_name(backend, cfg), judge)
+    try:
+        raw = store.get(key)
+        if raw is None:
+            return None
+        payload = json.loads(raw)
+    except (ValueError, TypeError):
+        return None
+    payload["cached"] = True
+    return payload
+
+
 def generate_full_report(
     ticker: str,
     fy: int,
-    backend: Literal["local", "openrouter"] = "local",
+    backend: Literal["local", "openrouter", "gemini"] = "local",
     judge: bool = False,
     refresh: bool = False,
     *,
@@ -192,8 +294,11 @@ def generate_full_report(
     )
     result = writer_client.complete(messages, max_tokens=FULL_REPORT_MAX_TOKENS)
     markdown = result.text.strip()
+    if not markdown:
+        # Never cache or show an empty report: surface it as a retryable backend error.
+        raise BackendUnavailable(backend, "the model returned an empty response; please try again")
 
-    whole = verify_numbers(markdown, entries)
+    whole = _with_excerpt_support(verify_numbers(markdown, entries), excerpts)
     cited, verified, unverified = _mention_counts(whole.mentions)
 
     _, heading_bodies = split_headings(markdown)
@@ -202,7 +307,7 @@ def generate_full_report(
     for title, body in heading_bodies:
         sid = _id_for_heading(title)
         found_ids.append(sid)
-        guard = verify_numbers(body, entries)
+        guard = _with_excerpt_support(verify_numbers(body, entries), excerpts)
         h_cited, h_verified, h_unverified = _mention_counts(guard.mentions)
         section_stats.append(
             {

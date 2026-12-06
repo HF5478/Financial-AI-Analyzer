@@ -2,15 +2,24 @@ import React, { useState, useEffect } from 'react';
 import { CompanyResponse, getHealth, HealthResponse } from './api';
 import Search from './pages/Search';
 import { Button } from './components/ui/Button';
+import { BrandMark } from './components/ui/BrandMark';
 import Company from './pages/Company';
 import Compare from './pages/Compare';
 import AIAnalyst from './pages/AIAnalyst';
-import { TrendingUp, Search as SearchIcon, Server, Columns2, Sparkles, LayoutDashboard, Moon, Sun } from 'lucide-react';
+import { Search as SearchIcon, Server, Columns2, Sparkles, LayoutDashboard, Moon, Sun } from 'lucide-react';
+import { FooterWave } from './components/FooterWave';
 import { applyTheme, useThemeMode } from './lib/theme';
 
 export type AppPage = 'dashboard' | 'analyst';
 
-export const App: React.FC = () => {
+export /** Items fanned on an arc (radius 98px) around the logo. `angle` is degrees below the x axis. */
+const MENU_RADIUS = 98;
+const MENU_ITEMS: { key: AppPage; label: string; Icon: typeof LayoutDashboard; angle: number }[] = [
+  { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard, angle: 26 },
+  { key: 'analyst', label: 'AI Analyst', Icon: Sparkles, angle: 68 },
+];
+
+const App: React.FC = () => {
   const [selectedCompany, setSelectedCompany] = useState<CompanyResponse | null>(null);
   const [compareMode, setCompareMode] = useState(false);
   const [compareSeed, setCompareSeed] = useState<CompanyResponse | null>(null);
@@ -47,60 +56,90 @@ export const App: React.FC = () => {
     setCompareMode(true);
   };
 
-  const pageTabClass = (active: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-offset-2 ${
-      active
-        ? 'bg-surface text-zinc-900 shadow-card ring-1 ring-zinc-200'
-        : 'text-zinc-500 hover:text-zinc-900'
-    }`;
-
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 font-sans text-zinc-900">
+    <div className="app-canvas flex min-h-screen flex-col overflow-x-clip font-sans text-zinc-900">
       {/* Global Header */}
-      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/75">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-surface/85 shadow-card backdrop-blur supports-[backdrop-filter]:bg-surface/70">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="group/menu relative flex items-center">
             <button
               type="button"
               onClick={handleBackToSearch}
-              className="group flex min-w-0 items-center gap-2.5 text-left focus:outline-none"
+              aria-label="Financial AI Analyzer — home"
+              aria-haspopup="true"
+              className="group relative z-50 flex shrink-0 items-center rounded-xl transition-transform duration-200 ease-smooth motion-safe:hover:scale-105 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-card ring-1 ring-inset ring-white/10 transition-colors group-hover:bg-indigo-500">
-                <TrendingUp className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <span className="block truncate text-sm font-semibold tracking-tight text-zinc-900 transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400 sm:text-base">
-                  Financial AI Analyzer
-                </span>
-                <span className="hidden text-xs text-zinc-500 sm:block">
-                  v0.2.0 · 405 S&amp;P 500 companies
-                </span>
-              </div>
+              <BrandMark
+                size={36}
+                className="transition-shadow duration-200 ease-smooth motion-safe:group-hover:shadow-glow motion-reduce:transition-none"
+              />
             </button>
+
+            {/* Radial page menu: icons sit on an arc around the logo, each with a capsule label. */}
+            <div className="invisible absolute left-1/2 top-1/2 z-40 h-[230px] w-[280px] opacity-0 transition-[opacity,visibility] delay-100 duration-200 group-hover/menu:visible group-hover/menu:opacity-100 group-hover/menu:delay-0 group-focus-within/menu:visible group-focus-within/menu:opacity-100 group-focus-within/menu:delay-0 motion-reduce:transition-none">
+              <svg aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible">
+                <defs>
+                  <linearGradient id="menu-arc" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="rgb(129 140 248)" stopOpacity="0.9" />
+                    <stop offset="100%" stopColor="rgb(192 38 211)" stopOpacity="0.15" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d={`M ${(MENU_RADIUS * Math.cos(0.05)).toFixed(1)} ${(MENU_RADIUS * Math.sin(0.05)).toFixed(1)} A ${MENU_RADIUS} ${MENU_RADIUS} 0 0 1 ${(MENU_RADIUS * Math.cos(1.4)).toFixed(1)} ${(MENU_RADIUS * Math.sin(1.4)).toFixed(1)}`}
+                  fill="none"
+                  stroke="url(#menu-arc)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="0.1 9"
+                />
+              </svg>
+              <nav aria-label="Main view" className="absolute left-0 top-0">
+                {MENU_ITEMS.map(({ key, label, Icon, angle }, i) => {
+                  const active = page === key;
+                  const rad = (angle * Math.PI) / 180;
+                  const x = Math.round(MENU_RADIUS * Math.cos(rad));
+                  const y = Math.round(MENU_RADIUS * Math.sin(rad));
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      aria-label={label}
+                      onClick={(e) => {
+                        setPage(key);
+                        e.currentTarget.blur();
+                      }}
+                      style={{ '--x': `${x}px`, '--y': `${y}px`, transitionDelay: `${i * 70}ms` } as React.CSSProperties}
+                      className="group/item absolute -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full opacity-0 transition-[transform,opacity] duration-300 ease-smooth focus-visible:outline-none [transform:translate(0,0)_scale(0.3)] group-hover/menu:opacity-100 group-hover/menu:[transform:translate(var(--x),var(--y))] group-focus-within/menu:opacity-100 group-focus-within/menu:[transform:translate(var(--x),var(--y))] motion-reduce:transition-none"
+                    >
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-full shadow-card ring-1 ring-inset transition-[transform,box-shadow] duration-200 group-hover/item:scale-110 group-focus-visible/item:ring-2 group-focus-visible/item:ring-brand-500 motion-reduce:transition-none ${
+                          active
+                            ? 'bg-action-gradient text-white ring-white/25 shadow-glow-sm'
+                            : 'bg-surface text-brand-700 ring-brand-300/60 dark:text-brand-300 dark:ring-brand-500/40'
+                        }`}
+                      >
+                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        style={{ transform: `rotate(${angle}deg)` }}
+                        className={`pointer-events-none absolute left-[52px] top-1/2 -mt-3 flex h-6 origin-[-32px_50%] items-center whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold ${
+                          active
+                            ? 'border-brand-400/70 bg-gradient-to-r from-brand-500/35 via-brand-500/15 to-transparent text-brand-800 dark:text-white'
+                            : 'border-brand-400/40 bg-gradient-to-r from-brand-500/20 via-brand-500/8 to-transparent text-brand-700 dark:text-brand-200'
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <nav aria-label="Main view" className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1">
-              <button
-                type="button"
-                aria-pressed={page === 'dashboard'}
-                onClick={() => setPage('dashboard')}
-                className={pageTabClass(page === 'dashboard')}
-              >
-                <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Dashboard</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={page === 'analyst'}
-                onClick={() => setPage('analyst')}
-                className={pageTabClass(page === 'analyst')}
-              >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>AI Analyst</span>
-              </button>
-            </nav>
-
             {page === 'dashboard' && (
               <Button
                 variant={compareMode ? 'primary' : 'secondary'}
@@ -136,7 +175,7 @@ export const App: React.FC = () => {
             ) : (
               <div
                 className="hidden items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200 md:flex"
-                title="Connecting to API backend..."
+                title="Connecting to API backend…"
               >
                 <Server className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
                 <span>API Standby</span>
@@ -148,7 +187,7 @@ export const App: React.FC = () => {
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-900"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-[background-color,color] duration-200 ease-smooth hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-500/15 dark:hover:text-brand-300"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
@@ -178,16 +217,9 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="mt-12 border-t border-zinc-200 bg-surface py-6 text-center text-xs text-zinc-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>
-            Financial AI Analyzer · Grounded & Verified LLM Financial Analysis with Deterministic Ratios
-          </p>
-          <p className="text-zinc-500">
-            SEC EDGAR Form 10-K Data · S&P 500 CoverageList
-          </p>
-        </div>
+      {/* Footer: only the animated wave, blended into the page canvas (no divider, no background). */}
+      <footer aria-hidden="true" className="relative mt-16 h-28">
+        <FooterWave />
       </footer>
     </div>
   );

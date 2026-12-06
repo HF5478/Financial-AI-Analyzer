@@ -4,9 +4,9 @@ import { EXPERIMENTAL_CAPTION, formatContribution, formatFraction, probTone } fr
 import { Caption, EmptyNote, RendererProps } from './ViewShell';
 
 const TONE_TEXT: Record<'up' | 'down' | 'neutral', string> = {
-  up: 'text-emerald-700 bg-emerald-50',
-  down: 'text-rose-700 bg-rose-50',
-  neutral: 'text-zinc-700 bg-zinc-100',
+  up: 'text-emerald-700 bg-emerald-50 ring-1 ring-inset ring-emerald-200',
+  down: 'text-rose-700 bg-rose-50 ring-1 ring-inset ring-rose-200',
+  neutral: 'text-zinc-700 bg-zinc-100 ring-1 ring-inset ring-zinc-200',
 };
 
 /** Flatten primitive metric values for display; nested objects are shown as compact JSON. */
@@ -25,7 +25,7 @@ export const EarningsOutlookView: React.FC<RendererProps<EarningsOutlookData>> =
       {data.items.map((item) => {
         const tone = probTone(item.prob_up);
         return (
-          <div key={item.ticker} className="rounded-lg border border-zinc-200 p-3" data-testid={`earnings-${item.ticker}`}>
+          <div key={item.ticker} className="rounded-xl border border-zinc-200 bg-gradient-to-br from-white to-zinc-50 p-3 shadow-card" data-testid={`earnings-${item.ticker}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-zinc-900">
                 {item.ticker}

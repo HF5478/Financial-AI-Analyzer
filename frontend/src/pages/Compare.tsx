@@ -24,6 +24,8 @@ import Disclaimer from '../components/Disclaimer';
 import { formatRatioKey } from '../components/RatioTable';
 import { formatProbabilityPct } from '../components/HealthScores';
 import { Card } from '../components/ui/Card';
+import { CompanyLogo } from '../components/ui/CompanyLogo';
+import { useChartColors } from '../lib/theme';
 
 // ---------------------------------------------------------------------------
 // Pure helpers (exported for tests)
@@ -183,11 +185,12 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
 
   if (selected) {
     return (
-      <div className="rounded-xl border border-zinc-200 bg-surface p-3 shadow-card flex items-center justify-between">
+      <div className="rounded-2xl border border-zinc-200 bg-surface p-3 shadow-card flex items-center justify-between">
         <div>
           <div className="text-xs font-semibold text-zinc-500 uppercase">{label}</div>
           <div className="flex items-center gap-2 mt-1">
-            <span className="num rounded-full bg-indigo-600 px-2.5 py-0.5 text-sm font-semibold text-white">
+            <CompanyLogo ticker={selected.ticker} name={selected.name} size={32} decorative />
+            <span className="num rounded-full bg-action-gradient px-2.5 py-0.5 text-sm font-semibold text-white shadow-glow-sm">
               {selected.ticker.toUpperCase()}
             </span>
             <span className="font-semibold text-zinc-900 text-sm">{selected.name}</span>
@@ -201,7 +204,7 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
             setResults([]);
             onSelect(null);
           }}
-          className="p-1 text-zinc-500 hover:text-zinc-700"
+          className="rounded-md p-1 text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-200"
         >
           <X className="w-4 h-4" />
         </button>
@@ -210,7 +213,7 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-surface p-3 shadow-card relative">
+    <div className="rounded-2xl border border-zinc-200 bg-surface p-3 shadow-card relative">
       <label htmlFor={id} className="text-xs font-semibold text-zinc-500 uppercase">
         {label}
       </label>
@@ -222,7 +225,7 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search ticker or name…"
-          className="w-full rounded-lg border border-zinc-300 bg-surface py-2 pl-8 pr-3 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+          className="w-full rounded-lg border border-zinc-300 bg-surface py-2 pl-8 pr-3 text-sm text-zinc-900 transition-[border-color,box-shadow] duration-150 hover:border-brand-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
         />
       </div>
       {searching && <p className="text-xs text-zinc-500 mt-2">Searching…</p>}
@@ -234,9 +237,10 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
               <button
                 type="button"
                 onClick={() => onSelect(c)}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-indigo-50 dark:hover:bg-indigo-500/10"
+                className="w-full text-left px-3 py-2 text-sm transition-colors duration-150 hover:bg-brand-50 dark:hover:bg-brand-500/10"
               >
-                <span className="font-mono font-semibold text-indigo-700">{c.ticker}</span>
+                <CompanyLogo ticker={c.ticker} name={c.name} size={24} decorative className="mr-2 align-middle" />
+                <span className="font-mono font-semibold text-brand-700 dark:text-brand-300">{c.ticker}</span>
                 <span className="ml-2 text-zinc-700">{c.name}</span>
               </button>
             </li>
@@ -314,6 +318,7 @@ export const Compare: React.FC<CompareProps> = ({
   onBack,
   className = '',
 }) => {
+  const chart = useChartColors();
   const [companyA, setCompanyA] = useState<CompanyResponse | null>(initialA);
   const [companyB, setCompanyB] = useState<CompanyResponse | null>(initialB);
   const [selectedFy, setSelectedFy] = useState<number | null>(null);
@@ -461,22 +466,22 @@ export const Compare: React.FC<CompareProps> = ({
     if (!finA.data || !finB.data) return null;
     const data = buildTrendData(finA.data, finB.data);
     return (
-      <div className="rounded-xl border border-zinc-200 bg-surface shadow-card p-5" data-testid="compare-chart">
+      <div className="rounded-2xl border border-zinc-200 bg-surface shadow-card p-5" data-testid="compare-chart">
         <h3 className="font-semibold text-zinc-900 text-base">Revenue &amp; Net Margin Over Time</h3>
         <p className="text-xs text-zinc-500 mb-4">Revenue in $ billions (left axis), net margin in % (right axis).</p>
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
               <XAxis dataKey="year" tick={{ fontSize: 12 }} />
               <YAxis yAxisId="rev" tick={{ fontSize: 12 }} />
               <YAxis yAxisId="margin" orientation="right" tick={{ fontSize: 12 }} />
               <Tooltip />
               <Legend />
-              <Line yAxisId="rev" type="monotone" dataKey="revenueA" name={`${tickerA} revenue ($B)`} stroke="#4f46e5" strokeWidth={2} connectNulls={false} />
-              <Line yAxisId="rev" type="monotone" dataKey="revenueB" name={`${tickerB} revenue ($B)`} stroke="#ea580c" strokeWidth={2} connectNulls={false} />
-              <Line yAxisId="margin" type="monotone" dataKey="netMarginA" name={`${tickerA} net margin (%)`} stroke="#4f46e5" strokeDasharray="5 4" strokeWidth={2} connectNulls={false} />
-              <Line yAxisId="margin" type="monotone" dataKey="netMarginB" name={`${tickerB} net margin (%)`} stroke="#ea580c" strokeDasharray="5 4" strokeWidth={2} connectNulls={false} />
+              <Line yAxisId="rev" type="monotone" dataKey="revenueA" name={`${tickerA} revenue ($B)`} stroke={chart.series[0]} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} connectNulls={false} />
+              <Line yAxisId="rev" type="monotone" dataKey="revenueB" name={`${tickerB} revenue ($B)`} stroke={chart.series[1]} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} connectNulls={false} />
+              <Line yAxisId="margin" type="monotone" dataKey="netMarginA" name={`${tickerA} net margin (%)`} stroke={chart.series[0]} strokeDasharray="5 4" strokeWidth={2} dot={false} activeDot={{ r: 4 }} connectNulls={false} />
+              <Line yAxisId="margin" type="monotone" dataKey="netMarginB" name={`${tickerB} net margin (%)`} stroke={chart.series[1]} strokeDasharray="5 4" strokeWidth={2} dot={false} activeDot={{ r: 4 }} connectNulls={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -491,7 +496,7 @@ export const Compare: React.FC<CompareProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-indigo-600 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-zinc-600 transition-colors duration-150 hover:text-brand-600 dark:hover:text-brand-300"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Search</span>
@@ -550,7 +555,7 @@ export const Compare: React.FC<CompareProps> = ({
                   id="compare-fy"
                   value={activeFy ?? ''}
                   onChange={(e) => setSelectedFy(Number(e.target.value))}
-                  className="bg-surface border border-zinc-300 rounded px-2.5 py-1 text-sm font-semibold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="bg-surface border border-zinc-300 rounded-md px-2.5 py-1 text-sm font-semibold text-zinc-800 transition-[border-color,box-shadow] duration-150 hover:border-brand-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 >
                   {years.map((y) => (
                     <option key={y} value={y}>

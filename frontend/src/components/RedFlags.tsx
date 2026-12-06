@@ -28,10 +28,10 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
   if (loading) {
     return (
       <div
-        className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-12 text-center ${className}`}
+        className={`bg-surface rounded-2xl border border-zinc-200 shadow-card p-12 text-center ${className}`}
         data-testid="redflags-loading"
       >
-        <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin mx-auto mb-3" />
+        <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin motion-reduce:animate-none mx-auto mb-3" />
         <h3 className="text-base font-semibold tracking-tight text-zinc-900">Scanning Forensic Indicators</h3>
         <p className="text-sm text-zinc-500 mt-1">
           Evaluating financial statement divergences, margin compression, and health distress signals...
@@ -60,10 +60,10 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
   if (!flags || flags.length === 0) {
     return (
       <div
-        className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-8 text-center ${className}`}
+        className={`bg-surface rounded-2xl border border-zinc-200 shadow-card p-8 text-center ${className}`}
         data-testid="redflags-empty"
       >
-        <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600">
+        <div className="w-12 h-12 bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-500/20 dark:to-teal-500/20 ring-1 ring-emerald-200 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600 shadow-sm">
           <ShieldCheck className="w-6 h-6" />
         </div>
         <h3 className="text-lg font-semibold text-zinc-900">No Red Flags Detected</h3>
@@ -71,7 +71,7 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
           No accounting divergences, inventory buildups, margin compression streaks, or distress signals were detected
           {fy ? ` for FY ${fy}` : ''}. Financial metrics align within healthy operational bounds.
         </p>
-        <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+        <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           Healthy Forensic Profile
         </div>
@@ -87,14 +87,14 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
     switch (severity) {
       case 'high':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200 shadow-sm">
             <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
             High Severity
           </span>
         );
       case 'warning':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 shadow-sm">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
             Warning
           </span>
@@ -102,7 +102,7 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
       case 'info':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200 shadow-sm">
             <Info className="w-3.5 h-3.5 text-blue-600" />
             Info
           </span>
@@ -113,7 +113,7 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
   return (
     <div className={`space-y-6 ${className}`} data-testid="redflags-container">
       {/* Header and Summary Bar */}
-      <div className="bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6">
+      <div className="bg-surface rounded-2xl border border-zinc-200 shadow-card p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -158,15 +158,15 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
         {flags.map((flag) => {
           const borderClass =
             flag.severity === 'high'
-              ? 'border-rose-200 bg-rose-50/20'
+              ? 'border-rose-200 border-l-rose-500 bg-gradient-to-r from-rose-50/70 to-surface dark:from-rose-500/15'
               : flag.severity === 'warning'
-              ? 'border-amber-200 bg-amber-50/20'
-              : 'border-blue-200 bg-blue-50/20';
+              ? 'border-amber-200 border-l-amber-500 bg-gradient-to-r from-amber-50/70 to-surface dark:from-amber-500/15'
+              : 'border-blue-200 border-l-blue-500 bg-gradient-to-r from-blue-50/70 to-surface dark:from-blue-500/15';
 
           return (
             <div
               key={flag.id}
-              className={`bg-surface rounded-xl border p-6 shadow-card hover:shadow-pop transition-shadow ${borderClass}`}
+              className={`bg-surface rounded-2xl border border-l-4 p-6 shadow-card hover:shadow-pop transition-shadow duration-200 ${borderClass}`}
               data-testid={`flag-card-${flag.id}`}
             >
               <div className="flex items-start justify-between gap-4">

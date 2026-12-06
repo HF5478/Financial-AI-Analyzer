@@ -245,6 +245,7 @@ class TestHealthAdversarial:
             "lmstudio_reachable": False,
             "openrouter_configured": False,
             "judge_enabled": False,
+            "gemini_configured": False,
         }
 
     def test_health_unsupported_http_methods(self, client: TestClient) -> None:

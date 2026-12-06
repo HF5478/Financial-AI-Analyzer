@@ -20,7 +20,7 @@ export const WebResultsView: React.FC<RendererProps<WebResultsData>> = ({ data, 
               className="scroll-mt-24"
             >
               {href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">
+                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-indigo-700 hover:text-indigo-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                   {r.title}
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </a>

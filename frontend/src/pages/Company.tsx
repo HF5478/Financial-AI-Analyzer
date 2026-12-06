@@ -13,8 +13,15 @@ import ReportView from '../components/ReportView';
 import ChatPanel from '../components/ChatPanel';
 import PriceChart from '../components/PriceChart';
 import ModelSignals from '../components/ModelSignals';
+import MarginLadder from '../components/overview/MarginLadder';
+import GrowthChart from '../components/overview/GrowthChart';
+import PeerRadar from '../components/overview/PeerRadar';
+import StrengthStrip from '../components/overview/StrengthStrip';
+import PeerPriceChart from '../components/overview/PeerPriceChart';
+import PriceEarningsOverlay from '../components/overview/PriceEarningsOverlay';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
+import { CompanyLogo } from '../components/ui/CompanyLogo';
 
 interface CompanyProps {
   ticker: string;
@@ -87,6 +94,18 @@ export const Company: React.FC<CompanyProps> = ({
   const currentFacts = (financials?.facts && financials.facts[activeFy]) || {};
   const prevFacts = (prevFy && financials?.facts && financials.facts[prevFy]) || {};
   const currentRatios = (financials?.ratios && financials.ratios[activeFy]) || {};
+  // Oldest -> newest series for the KPI card sparklines (fiscal years up to the selected one).
+  const series = (pick: (y: number) => number | null | undefined): number[] =>
+    fiscalYears
+      .filter((y) => y <= activeFy)
+      .map(pick)
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+  const kpiHistory = {
+    revenue: series((y) => financials?.facts?.[y]?.revenue?.value),
+    netIncome: series((y) => financials?.facts?.[y]?.net_income?.value),
+    grossMargin: series((y) => financials?.ratios?.[y]?.gross_margin?.value),
+    currentRatio: series((y) => financials?.ratios?.[y]?.current_ratio?.value),
+  };
 
   useEffect(() => {
     if (!ticker) return;
@@ -158,7 +177,7 @@ export const Company: React.FC<CompanyProps> = ({
         <button
           type="button"
           onClick={onBackToSearch}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-zinc-600 transition-colors duration-150 hover:text-brand-600 dark:hover:text-brand-300"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Search</span>
@@ -168,11 +187,13 @@ export const Company: React.FC<CompanyProps> = ({
       </div>
 
       {/* Header Banner */}
-      <div className="mb-6 rounded-xl border border-zinc-200 bg-surface p-5 shadow-card sm:p-6">
+      <div className="relative mb-6 overflow-hidden rounded-2xl border border-zinc-200 bg-surface p-5 shadow-card sm:p-6">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <span className="font-mono font-semibold tracking-tight text-xl sm:text-2xl bg-indigo-600 text-white px-3 py-1 rounded-lg shadow-card">
+              <CompanyLogo ticker={ticker} name={companyName} size={44} decorative />
+              <span className="font-mono font-semibold tracking-tight text-xl sm:text-2xl bg-action-gradient text-white px-3 py-1 rounded-lg shadow-glow-sm">
                 {ticker.toUpperCase()}
               </span>
               <h1 className="text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl">{companyName}</h1>
@@ -195,7 +216,7 @@ export const Company: React.FC<CompanyProps> = ({
                     initialCompany ?? { ticker, name: companyName, cik: 0, sic: 0, sic_description: '' },
                   )
                 }
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-card transition-colors duration-150 hover:bg-indigo-500 focus-visible:outline-offset-2"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-action-gradient px-3.5 text-xs font-semibold text-white shadow-glow-sm transition-[box-shadow,filter,transform] duration-200 ease-smooth hover:shadow-glow hover:brightness-110 active:brightness-95 motion-safe:hover:-translate-y-px focus-visible:outline-offset-2"
               >
                 Compare with…
               </button>
@@ -211,7 +232,7 @@ export const Company: React.FC<CompanyProps> = ({
                   id="fy-selector"
                   value={activeFy}
                   onChange={(e) => setSelectedFy(Number(e.target.value))}
-                  className="bg-surface border border-zinc-300 rounded px-2.5 py-1 text-sm font-semibold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="bg-surface border border-zinc-300 rounded-md px-2.5 py-1 text-sm font-semibold text-zinc-800 transition-[border-color,box-shadow] duration-150 hover:border-brand-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 >
                   {fiscalYears.map((y) => (
                     <option key={y} value={y}>
@@ -248,13 +269,13 @@ export const Company: React.FC<CompanyProps> = ({
                 type="button"
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-offset-[-2px] ${
+                className={`group flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium transition-[color,border-color] duration-200 ease-smooth focus-visible:outline-offset-[-2px] ${
                   isActive
-                    ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                    ? 'border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300'
                     : 'border-transparent text-zinc-500 hover:border-zinc-300 hover:text-zinc-900'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-400'}`} aria-hidden="true" />
+                <Icon className={`h-4 w-4 transition-colors duration-200 ${isActive ? 'text-brand-600 dark:text-brand-300' : 'text-zinc-400 group-hover:text-zinc-600'}`} aria-hidden="true" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -266,7 +287,7 @@ export const Company: React.FC<CompanyProps> = ({
       {loading && (
         <Card className="p-12 text-center">
           <RefreshCw className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-3" />
-          <p className="text-sm font-medium text-zinc-700">Loading aligned financial facts and ratios...</p>
+          <p className="text-sm font-medium text-zinc-700">Loading aligned financial facts and ratios…</p>
         </Card>
       )}
 
@@ -293,13 +314,28 @@ export const Company: React.FC<CompanyProps> = ({
                 facts={currentFacts}
                 ratios={currentRatios}
                 prevFacts={prevFacts}
+                history={kpiHistory}
+                peers={analysis?.peers}
               />
+
+              <StrengthStrip ratios={currentRatios} peers={analysis?.peers} loading={analysisLoading} />
+
+              <PeerPriceChart ticker={ticker} sic={initialCompany?.sic} />
+
+              <PriceEarningsOverlay ticker={ticker} />
 
               <TrendChart
                 fiscalYears={fiscalYears}
                 facts={financials.facts}
                 ratios={financials.ratios}
               />
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <MarginLadder fiscalYears={fiscalYears} ratios={financials.ratios} />
+                <GrowthChart fiscalYears={fiscalYears} facts={financials.facts} ratios={financials.ratios} />
+              </div>
+
+              <PeerRadar peers={analysis?.peers} loading={analysisLoading} error={analysisError} />
             </div>
           )}
 
@@ -360,6 +396,8 @@ export const Company: React.FC<CompanyProps> = ({
               fy={activeFy}
               backend={backend}
               judge={judge}
+              financials={financials}
+              analysis={analysis}
             />
           )}
 

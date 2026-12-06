@@ -48,6 +48,9 @@ class ToolCall:
     id: str
     name: str
     arguments: str
+    # Provider-specific fields to echo back unchanged on the next turn
+    # (e.g. Gemini's extra_content.google.thought_signature, required for multi-step tool use).
+    extra: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -101,6 +104,7 @@ class LLMClient:
         }
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
+        self._provider_tweaks(kwargs)
 
         start_time = time.perf_counter()
         try:
@@ -163,6 +167,7 @@ class LLMClient:
             "tools": tools,
             "tool_choice": "auto",
         }
+        self._provider_tweaks(kwargs)
         start_time = time.perf_counter()
         try:
             response = self.client.chat.completions.create(**kwargs)
@@ -176,15 +181,23 @@ class LLMClient:
             msg = response.choices[0].message
             text = msg.content or ""
             for tc in getattr(msg, "tool_calls", None) or []:
+                extra = getattr(tc, "model_extra", None)
                 calls.append(
                     ToolCall(
                         id=str(getattr(tc, "id", "") or ""),
                         name=str(tc.function.name),
                         arguments=str(tc.function.arguments or "{}"),
+                        extra=dict(extra) if isinstance(extra, dict) and extra else None,
                     )
                 )
         model_returned = getattr(response, "model", None) or self.model
         return ToolTurn(text=text, tool_calls=calls, model=model_returned, latency_s=latency_s)
+
+    def _provider_tweaks(self, kwargs: dict[str, Any]) -> None:
+        """Gemini counts hidden reasoning tokens in max_tokens: keep reasoning low and leave room."""
+        if self.backend_name == "gemini":
+            kwargs["reasoning_effort"] = "low"
+            kwargs["max_tokens"] = max(int(kwargs.get("max_tokens") or 0), 8192)
 
     def ping(self, timeout_s: float = 5.0) -> bool:
         """Probe whether the backend is reachable."""
@@ -230,8 +243,12 @@ def ping(client: LLMClient) -> bool:
     return client.ping()
 
 
+def _has(value: str | None) -> bool:
+    return bool(value and value.strip())
+
+
 def get_writer(
-    backend: Literal["local", "openrouter"],
+    backend: Literal["local", "openrouter", "gemini"],
     settings: Settings,
     http_client: httpx.Client | None = None,
 ) -> LLMClient:
@@ -259,8 +276,19 @@ def get_writer(
             backend_name="openrouter",
             http_client=http_client,
         )
+    elif backend == "gemini":
+        if not _has(settings.gemini_api_key):
+            raise BackendUnavailable(backend="gemini", message="Gemini API key not configured")
+        return LLMClient(
+            base_url=settings.gemini_base_url,
+            api_key=settings.gemini_api_key or "",
+            model=settings.writer_model_gemini,
+            timeout_s=120.0,
+            backend_name="gemini",
+            http_client=http_client,
+        )
     else:
-        raise ValueError(f"Unknown backend: {backend!r}. Expected 'local' or 'openrouter'.")
+        raise ValueError(f"Unknown backend: {backend!r}. Expected 'local', 'openrouter' or 'gemini'.")
 
 
 def get_judge(
@@ -270,15 +298,26 @@ def get_judge(
     """Get the LLMClient configured as the judge, or None if disabled/unconfigured."""
     if not settings.judge_enabled:
         return None
-    if not settings.openrouter_api_key or not settings.openrouter_api_key.strip():
+    if not _has(settings.judge_model):
         return None
-    if not settings.judge_model or not settings.judge_model.strip():
+    if settings.judge_backend == "gemini":
+        if not _has(settings.gemini_api_key):
+            return None
+        return LLMClient(
+            base_url=settings.gemini_base_url,
+            api_key=settings.gemini_api_key or "",
+            model=settings.judge_model or "",
+            timeout_s=120.0,
+            backend_name="gemini",
+            http_client=http_client,
+        )
+    if not _has(settings.openrouter_api_key):
         return None
 
     return LLMClient(
         base_url="https://openrouter.ai/api/v1",
-        api_key=settings.openrouter_api_key,
-        model=settings.judge_model,
+        api_key=settings.openrouter_api_key or "",
+        model=settings.judge_model or "",
         timeout_s=60.0,
         backend_name="openrouter",
         http_client=http_client,

@@ -35,15 +35,15 @@ MAX_EXCERPTS = 3
 MAX_HISTORY_TURNS = 6
 MAX_HISTORY_CHARS = 800
 
-CHAT_SYSTEM_PROMPT = """You are a careful financial analyst answering a user's question about one company, for educational purposes.
+CHAT_SYSTEM_PROMPT = """You are a candid, knowledgeable financial analyst answering a user's question about one company. Give the relevant numbers and then your own assessment and practical advice, not just a recitation of figures.
 
-Strict Rules:
-1. Answer ONLY from the listed facts and filing excerpts below.
-2. Copy numbers exactly as displayed in the list. Never compute new numbers or do your own arithmetic.
-3. If the answer is not in the data, say "not in the data".
-4. No investment advice and no buy/sell recommendations.
-5. At most 150 words.
-6. Cite the supporting entry ids or excerpt ids in square brackets, e.g. [revenue.FY2024] or [R2]."""
+Rules:
+1. Ground every fact in the listed facts and filing excerpts below.
+2. Copy numbers exactly as displayed in the list. Never compute new numbers or do your own arithmetic, and do not introduce any figure that is not in the list, not even in your assessment.
+3. If a needed fact is missing, say "not in the data", then still give your best qualitative view clearly labelled as such.
+4. Be direct: state what the numbers say, give a clear judgement (strong, mixed, concerning...) with the reason, and say what to watch or do next. You may say whether the picture looks attractive or cautionary and give practical guidance. Avoid personalised orders such as "sell your shares", and avoid guarantees or price predictions.
+5. At most 250 words, with the facts first and your assessment after.
+6. Cite the supporting entry ids or excerpt ids in square brackets, e.g. [revenue.FY2024] or [R2]. Your own judgements need no citation."""
 
 _STOPWORDS = frozenset(
     "the and for are was were what how why does did has have had with that this from "
@@ -265,7 +265,7 @@ def answer_question(
 
     messages = chat_messages(company, fy, question, entries, excerpts, history)
     writer = client or get_writer(backend, cfg)  # type: ignore[arg-type]
-    result = writer.complete(messages, max_tokens=600)
+    result = writer.complete(messages, max_tokens=900)
 
     guard = verify_numbers(_mask_citations(result.text), entries)
     known = {e.id for e in entries} | {x.id for x in excerpts}
