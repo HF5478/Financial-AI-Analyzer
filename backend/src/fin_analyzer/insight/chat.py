@@ -26,6 +26,7 @@ from fin_analyzer.insight.guard import CheckedMention, verify_numbers
 from fin_analyzer.insight.ledger import Ledger, LedgerEntry, build_ledger
 from fin_analyzer.insight.llm import LLMClient, get_writer
 from fin_analyzer.insight.retrieval import Excerpt, ExcerptIndex, chunk
+from fin_analyzer.market.chs_service import compute_chs_for_company
 from fin_analyzer.storage.cache import Cache
 
 MAX_ENTRIES = 80
@@ -109,6 +110,7 @@ def build_company_ledger(company: Company, fy: int, settings: Settings) -> Ledge
     ratios = compute_ratios(facts)
     scores = compute_scores(facts, fy)
     flags = detect_flags(facts, ratios, scores, fy)
+    scores["chs"] = compute_chs_for_company(company, facts, fy, cache)
     extras: dict[str, Any] = {"scores": scores, "red_flags": flags}
     try:
         table = PeerTable.load(cache)

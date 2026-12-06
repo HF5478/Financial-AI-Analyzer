@@ -1,0 +1,4 @@
+{
+ "status": "not_run",
+ "reason": "no LLM backend configured (openrouter: OpenRouter API key not configured; LM Studio not reachable at http://localhost:1234/v1)"
+}

@@ -148,3 +148,74 @@ shares_outstanding:
   concepts:
     - dei:EntityCommonStockSharesOutstanding
     - WeightedAverageNumberOfDilutedSharesOutstanding
+
+# Items required by the Dechow, Ge, Larson & Sloan (2011) F-score (analytics/dechow.py).
+# Optional for that model: missing values default to 0 and are flagged in components.
+short_term_investments:
+  type: stock
+  unit: USD
+  concepts:
+    - ShortTermInvestments
+    - AvailableForSaleSecuritiesCurrent
+    - MarketableSecuritiesCurrent
+    - HeldToMaturitySecuritiesCurrent
+
+long_term_investments:
+  type: stock
+  unit: USD
+  concepts:
+    - LongTermInvestments
+    - AvailableForSaleSecuritiesNoncurrent
+    - MarketableSecuritiesNoncurrent
+
+debt_current:
+  type: stock
+  unit: USD
+  concepts:
+    - DebtCurrent
+    - LongTermDebtCurrent
+    - LongTermDebtAndCapitalLeaseObligationsCurrent
+
+preferred_stock:
+  type: stock
+  unit: USD
+  concepts:
+    - PreferredStockValue
+
+proceeds_debt_issuance:
+  type: flow
+  unit: USD
+  concepts:
+    - ProceedsFromIssuanceOfLongTermDebt
+    - ProceedsFromIssuanceOfDebt
+
+proceeds_stock_issuance:
+  type: flow
+  unit: USD
+  concepts:
+    - ProceedsFromIssuanceOfCommonStock
+
+# Balance-sheet-date share count (point-in-time at fiscal year end) used for market equity in
+# the Campbell-Hilscher-Szilagyi (2008) failure probability (analytics/chs.py). CHS falls back
+# to shares_outstanding (cover-page count) when this is missing.
+common_shares_outstanding:
+  type: stock
+  unit: shares
+  concepts:
+    - CommonStockSharesOutstanding
+
+# Per-share earnings, used by the trained earnings-direction model (ml/panel.py) as the
+# prediction target (Kim et al.). Diluted preferred, basic as fallback.
+eps_diluted:
+  type: flow
+  unit: USD/shares
+  concepts:
+    - EarningsPerShareDiluted
+    - IncomeLossFromContinuingOperationsPerDilutedShare
+
+eps_basic:
+  type: flow
+  unit: USD/shares
+  concepts:
+    - EarningsPerShareBasic
+    - IncomeLossFromContinuingOperationsPerBasicShare

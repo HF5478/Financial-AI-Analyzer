@@ -11,7 +11,7 @@ Per Section 5.1 and Task 12 of Financial AI Analyzer Design Document:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping
 
 from fin_analyzer.edgar.facts import AnnualFacts, FactValue
@@ -26,6 +26,7 @@ class ScoreResult:
     label: str | None
     components: dict[str, float | None]
     status: Literal["ok", "missing_input", "undefined"] = "ok"
+    notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary representation for API serialization."""
@@ -35,6 +36,7 @@ class ScoreResult:
             "label": self.label,
             "components": dict(self.components),
             "status": self.status,
+            "notes": list(self.notes),
         }
 
 
@@ -69,6 +71,10 @@ def altman_z2(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
         safe: Z'' > 2.60 (label="safe")
         grey: 1.10 <= Z'' <= 2.60 (label="grey")
         distress: Z'' < 1.10 (label="distress")
+        not_meaningful: book equity <= 0 (label="not_meaningful"). The value is
+            still computed, but heavy buybacks can push book equity negative,
+            making X4 (and often X2) negative, so the zone is unreliable and
+            no distress flag is raised.
 
     Status:
         missing_input: if any required fact is missing.
@@ -127,7 +133,15 @@ def altman_z2(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
     z = 6.56 * x1 + 3.26 * x2 + 6.72 * x3 + 1.05 * x4
     val = round(z, 4)
 
-    if z > 2.60:
+    notes: list[str] = []
+    if eq <= 0:
+        label = "not_meaningful"
+        notes.append(
+            "Book equity is zero or negative (commonly caused by large share "
+            "buybacks rather than insolvency), which makes X4 (and often X2) "
+            "negative; the Z'' distress zone is unreliable for this company."
+        )
+    elif z > 2.60:
         label = "safe"
     elif z >= 1.10:
         label = "grey"
@@ -147,24 +161,34 @@ def altman_z2(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
         label=label,
         components=components,
         status="ok",
+        notes=notes,
     )
 
 
 def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
-    """Calculate Piotroski F-Score (9 binary fundamental signals).
+    """Calculate Piotroski F-Score (9 binary signals), aligned to Piotroski (2000).
 
-    Needs year fy and fy - 1.
+    Needs year fy and fy - 1; fy - 2 total assets is used when available.
     Signals:
-        1. ROA > 0 (net_income / total_assets > 0)
+        1. ROA_t > 0, with ROA_t = net_income_t / total_assets_{t-1}
+           (beginning-of-year assets)
         2. CFO > 0 (operating_cash_flow > 0)
-        3. ΔROA > 0 (ROA_t > ROA_{t-1})
-        4. Accrual (CFO > NI): operating_cash_flow > net_income
-        5. Δleverage <= 0 (long_term_debt_t / total_assets_t <= long_term_debt_{t-1} / total_assets_{t-1};
-           handle zero or missing debt gracefully as 0.0)
-        6. Δcurrent_ratio > 0 ((current_assets_t / current_liabilities_t) > (current_assets_{t-1} / current_liabilities_{t-1}))
+        3. ROA_t > ROA_{t-1}, with ROA_{t-1} = net_income_{t-1} / total_assets_{t-2}
+        4. Accrual: operating_cash_flow > net_income
+        5. Leverage strictly decreased:
+           LTD_t / avg(TA_t, TA_{t-1}) < LTD_{t-1} / avg(TA_{t-1}, TA_{t-2}).
+           Exception: if long-term debt is zero or missing in both years the
+           signal is 1 (no leverage to reduce).
+        6. Current ratio improved (CA/CL, t vs t-1)
         7. No dilution: shares_outstanding_t <= shares_outstanding_{t-1}
-        8. Δgross_margin > 0 ((gross_profit_t / revenue_t) > (gross_profit_{t-1} / revenue_{t-1}))
-        9. Δasset_turnover > 0 ((revenue_t / total_assets_t) > (revenue_{t-1} / total_assets_{t-1}))
+        8. Gross margin improved (gross_profit/revenue, t vs t-1)
+        9. Asset turnover improved: rev_t / TA_{t-1} > rev_{t-1} / TA_{t-2}
+
+    Fallback: if total assets for fy - 2 are unavailable (only two years of
+    data), the affected comparisons (signals 3, 5, 9 and the prior-year ROA)
+    use end-of-year denominators for the prior year (TA_{t-1}) and TA_t for
+    the current-year ROA/turnover instead of returning missing_input. This is
+    recorded in ``ScoreResult.notes``.
 
     Labels:
         >= 7: "strong"
@@ -216,6 +240,11 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
 
     ni_p = _get_item(p, "net_income")
     ta_p = _get_item(p, "total_assets")
+    ta_pp = None
+    if (fy - 2) in facts:
+        ta_pp = _get_item(facts[fy - 2], "total_assets")
+    if ta_pp is not None and ta_pp <= 0:
+        ta_pp = None
     ca_p = _get_item(p, "current_assets")
     cl_p = _get_item(p, "current_liabilities")
     so_p = _get_item(p, "shares_outstanding")
@@ -253,8 +282,28 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
             status="undefined",
         )
 
-    roa_t = ni_t / ta_t
-    roa_p = ni_p / ta_p
+    notes: list[str] = []
+    if ta_pp is not None:
+        # Piotroski (2000): beginning-of-year asset denominators.
+        roa_t = ni_t / ta_p
+        roa_p = ni_p / ta_pp
+        at_t = rev_t / ta_p
+        at_p = rev_p / ta_pp
+        avg_ta_t = (ta_t + ta_p) / 2.0
+        avg_ta_p = (ta_p + ta_pp) / 2.0
+    else:
+        # Fallback: no fy-2 balance sheet; use end-of-year denominators.
+        notes.append(
+            f"Total assets for FY{fy - 2} unavailable; ROA, asset turnover and "
+            "leverage use end-of-year total assets instead of beginning-of-year "
+            "(Piotroski 2000) denominators."
+        )
+        roa_t = ni_t / ta_t
+        roa_p = ni_p / ta_p
+        at_t = rev_t / ta_t
+        at_p = rev_p / ta_p
+        avg_ta_t = ta_t
+        avg_ta_p = ta_p
 
     cr_t = ca_t / cl_t
     cr_p = ca_p / cl_p
@@ -262,17 +311,17 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
     gm_t = gp_t / rev_t
     gm_p = gp_p / rev_p
 
-    at_t = rev_t / ta_t
-    at_p = rev_p / ta_p
-
-    lev_t = ltd_t / ta_t
-    lev_p = ltd_p / ta_p
+    lev_t = ltd_t / avg_ta_t
+    lev_p = ltd_p / avg_ta_p
 
     s1 = 1.0 if roa_t > 0 else 0.0
     s2 = 1.0 if ocf_t > 0 else 0.0
     s3 = 1.0 if roa_t > roa_p else 0.0
     s4 = 1.0 if ocf_t > ni_t else 0.0
-    s5 = 1.0 if lev_t <= lev_p else 0.0
+    if ltd_t == 0 and ltd_p == 0:
+        s5 = 1.0  # no debt in either year: nothing to reduce
+    else:
+        s5 = 1.0 if lev_t < lev_p else 0.0
     s6 = 1.0 if cr_t > cr_p else 0.0
     s7 = 1.0 if so_t <= so_p else 0.0
     s8 = 1.0 if gm_t > gm_p else 0.0
@@ -305,6 +354,7 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
         label=label,
         components=components,
         status="ok",
+        notes=notes,
     )
 
 
@@ -529,6 +579,14 @@ def beneish_m(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
 
         label = "possible_manipulator" if m > -1.78 else "non_manipulator"
 
+        notes: list[str] = []
+        if m > -1.78 and sgi > 1.20:
+            notes.append(
+                "High sales growth (SGI > 1.20) is a known false-positive driver "
+                "of the Beneish M-Score; the model was fitted on 1982-1992 "
+                "manipulators. Treat this as a screen, not a verdict."
+            )
+
         components = {
             "DSRI": round(dsri, 4),
             "GMI": round(gmi, 4),
@@ -546,6 +604,7 @@ def beneish_m(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
             label=label,
             components=components,
             status="ok",
+            notes=notes,
         )
 
     except ZeroDivisionError:
@@ -561,7 +620,7 @@ def beneish_m(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
 def compute_scores(
     facts: AnnualFacts | Mapping[int, Any], fy: int
 ) -> dict[str, ScoreResult]:
-    """Compute all three composite financial health and forensic distress scores.
+    """Compute the composite financial health and forensic distress scores.
 
     Parameters
     ----------
@@ -577,9 +636,16 @@ def compute_scores(
         - "altman_z2": Altman Z''-Score
         - "piotroski_f": Piotroski F-Score
         - "beneish_m": Beneish M-Score
+        - "dechow_f": Dechow et al. (2011) F-score (misstatement risk)
+
+    The market-based CHS failure probability needs prices and is added separately
+    (see fin_analyzer.market.chs_service).
     """
+    from fin_analyzer.analytics.dechow import dechow_f  # local import: dechow imports this module
+
     return {
         "altman_z2": altman_z2(facts, fy),
         "piotroski_f": piotroski_f(facts, fy),
         "beneish_m": beneish_m(facts, fy),
+        "dechow_f": dechow_f(facts, fy),
     }

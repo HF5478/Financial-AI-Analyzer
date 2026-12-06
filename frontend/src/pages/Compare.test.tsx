@@ -90,7 +90,6 @@ const analysis = (ticker: string, z: number | null, flags: number): AnalysisResp
     evidence_ids: [],
   })),
   peers: {},
-  tone: null,
 });
 
 describe('Compare helpers', () => {

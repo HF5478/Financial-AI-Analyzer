@@ -69,7 +69,6 @@ describe('Adversarial Test Suite: Task 13 Red Flags & Forensics', () => {
         scores: {},
         flags: [],
         peers: {},
-        tone: null,
       };
 
       globalThis.fetch = vi.fn().mockResolvedValue({
@@ -143,7 +142,6 @@ describe('Adversarial Test Suite: Task 13 Red Flags & Forensics', () => {
           scores: {},
           flags: [],
           peers: {},
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -185,7 +183,6 @@ describe('Adversarial Test Suite: Task 13 Red Flags & Forensics', () => {
           scores: {},
           flags: mockFlags,
           peers: {},
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -228,7 +225,6 @@ describe('Adversarial Test Suite: Task 13 Red Flags & Forensics', () => {
           scores: {},
           flags: mockFlagsWithEmptyEvidence,
           peers: {},
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -256,7 +252,6 @@ describe('Adversarial Test Suite: Task 13 Red Flags & Forensics', () => {
           scores: {},
           flags: mockFlagsWithUnmappedEvidence,
           peers: {},
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -285,7 +280,6 @@ describe('Adversarial Test Suite: Task 13 Red Flags & Forensics', () => {
           scores: {},
           flags: [flagWithExtraFields],
           peers: {},
-          tone: null,
         }),
       } as unknown as Response);
 

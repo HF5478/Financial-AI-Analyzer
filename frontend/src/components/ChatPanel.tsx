@@ -60,33 +60,33 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ ticker, fy, backend, class
   };
 
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6 ${className}`} data-testid="chat-panel">
+    <div className={`rounded-xl border border-zinc-200 bg-surface p-4 shadow-card sm:p-6 ${className}`} data-testid="chat-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 className="flex items-center gap-2 text-base font-bold text-gray-900">
+        <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-zinc-900">
           <MessageSquare className="w-4 h-4 text-indigo-600" />
           Ask about {ticker.toUpperCase()} · FY{fy}
         </h2>
-        <span data-testid="chat-backend" className="text-xs font-medium text-gray-600 bg-gray-100 rounded px-2 py-1">
+        <span data-testid="chat-backend" className="text-xs font-medium text-zinc-600 bg-zinc-100 rounded px-2 py-1">
           Backend: {backend}
         </span>
       </div>
 
       <div className="space-y-3 max-h-[28rem] overflow-y-auto mb-4" aria-live="polite">
         {messages.length === 0 && !loading && (
-          <p className="text-sm text-gray-500" data-testid="chat-empty">
+          <p className="text-sm text-zinc-500" data-testid="chat-empty">
             Ask a question about this company's reported numbers or 10-K. Answers use only the verified data.
           </p>
         )}
         {messages.map((m, i) =>
           m.role === 'user' ? (
-            <div key={i} data-testid="chat-user" className="ml-auto max-w-[85%] bg-indigo-600 text-white rounded-lg px-3 py-2 text-sm">
+            <div key={i} data-testid="chat-user" className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3.5 py-2 text-sm text-white shadow-sm">
               {m.content}
             </div>
           ) : (
-            <div key={i} data-testid="chat-assistant" className="max-w-[90%] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-800">
+            <div key={i} data-testid="chat-assistant" className="max-w-[90%] rounded-2xl rounded-bl-md border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm text-zinc-800">
               <VerifiedText text={m.content} mentions={m.response?.mentions} />
               {m.response && (
-                <div className="mt-2 text-xs text-gray-500 flex flex-wrap gap-x-3">
+                <div className="mt-2 text-xs text-zinc-500 flex flex-wrap gap-x-3">
                   <span>{m.response.model}</span>
                   <span>{m.response.latency_s.toFixed(1)}s</span>
                   {m.response.unsupported_rate !== null && (
@@ -99,7 +99,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ ticker, fy, backend, class
           )
         )}
         {loading && (
-          <div data-testid="chat-loading" className="flex items-center gap-2 text-sm text-gray-500">
+          <div data-testid="chat-loading" className="flex items-center gap-2 text-sm text-zinc-500">
             <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" /> Thinking…
           </div>
         )}
@@ -121,12 +121,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ ticker, fy, backend, class
           onChange={(e) => setInput(e.target.value)}
           placeholder="e.g. How did gross margin change?"
           maxLength={1000}
-          className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="flex-1 rounded-lg border border-zinc-300 bg-surface px-3 py-2 text-sm text-zinc-900 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:opacity-50"
         >
           <Send className="w-4 h-4" /> Send
         </button>

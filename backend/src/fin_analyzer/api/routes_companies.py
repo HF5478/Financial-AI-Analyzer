@@ -14,7 +14,6 @@ from fin_analyzer.analytics.flags import detect_flags
 from fin_analyzer.analytics.peers import PeerTable, peer_stats
 from fin_analyzer.analytics.ratios import compute_ratios
 from fin_analyzer.analytics.scores import compute_scores
-from fin_analyzer.analytics.sentiment import load_lm_dictionary, tone
 from fin_analyzer.api.schemas import (
     AnalysisResponse,
     CompanyFinancialsResponse,
@@ -25,10 +24,10 @@ from fin_analyzer.api.schemas import (
 )
 from fin_analyzer.config import Settings, get_settings
 from fin_analyzer.edgar.facts import align_annual_facts, fetch_company_facts
-from fin_analyzer.edgar.filing_text import get_10k_sections
 from fin_analyzer.edgar.http import SecClient
 from fin_analyzer.edgar.coverage_list import Company, find_company, load_coverage_list
 from fin_analyzer.insight.llm import get_writer, ping
+from fin_analyzer.market.chs_service import compute_chs_for_company
 from fin_analyzer.storage.cache import Cache
 
 router = APIRouter(prefix="/api", tags=["companies"])
@@ -198,7 +197,7 @@ def get_company_analysis(
     fy: int = Query(...),
     settings: Settings = Depends(get_settings),
 ) -> AnalysisResponse:
-    """Retrieve company analysis overview with health scores, flags, and peer stats."""
+    """Retrieve company analysis overview with health scores, flags and peer stats."""
     cfg = _resolve_settings(settings)
     coverage_list = get_coverage_list()
     matches = [c for c in coverage_list if c.ticker.upper() == ticker.strip().upper()]
@@ -210,7 +209,6 @@ def get_company_analysis(
     company = matches[0]
 
     peers_dict: dict[str, Any] = {}
-    tone_dict: dict[str, Any] | None = None
     try:
         cache = Cache(cfg.cache_db)
         sec_client = SecClient(user_agent=cfg.sec_user_agent, cache=cache)
@@ -219,20 +217,10 @@ def get_company_analysis(
         computed_ratios = compute_ratios(annual_facts)
         scores = compute_scores(annual_facts, fy)
 
-        # Loughran-McDonald sentiment tone analysis (Task 18)
-        tone_res = None
-        try:
-            sections = get_10k_sections(company.ticker, fy, cache=cache)
-            sec_text = " ".join(v for v in sections.values() if v) if sections else ""
-            if sec_text.strip():  # empty => filing text unavailable; no tone, no fabricated flag
-                lm_dict = load_lm_dictionary()
-                tone_res = tone(sec_text, lm_dict)
-                tone_dict = tone_res.to_dict()
-        except Exception:
-            tone_res = None
-            tone_dict = None
+        flags = detect_flags(annual_facts, computed_ratios, scores, fy)
 
-        flags = detect_flags(annual_facts, computed_ratios, scores, fy, tone=tone_res)
+        # CHS needs market prices (Yahoo); it degrades to missing_input and never raises.
+        scores["chs"] = compute_chs_for_company(company, annual_facts, fy, cache, coverage_list)
 
         try:
             table = PeerTable.load(cache)
@@ -250,7 +238,6 @@ def get_company_analysis(
         scores = compute_scores({}, fy)
         flags = detect_flags({}, {}, scores, fy)
         peers_dict = {}
-        tone_dict = None
 
     return AnalysisResponse(
         ticker=company.ticker,
@@ -258,5 +245,4 @@ def get_company_analysis(
         scores=scores,
         flags=[f.to_dict() for f in flags],
         peers=peers_dict,
-        tone=tone_dict,
     )

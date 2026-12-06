@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 import { VerifiedText } from './components/VerifiedText';
 import { ReportView } from './components/ReportView';
 import * as api from './api';
-import type { MentionResponse, SectionItemResponse, SectionReportResponse } from './api';
+import type { MentionResponse, FullReportResponse, FullReportTotals, JudgeVerdictResponse } from './api';
 
 describe('Adversarial Test Suite: Task 11 AI Report View & Verification Highlighting', () => {
   afterEach(() => {
@@ -343,297 +343,196 @@ describe('Adversarial Test Suite: Task 11 AI Report View & Verification Highligh
   });
 
   // =========================================================================
-  // 2. ReportView Adversarial & Sequential Generation Tests
+  // 2. ReportView Adversarial & Full-Report Generation Tests
   // =========================================================================
-  describe('ReportView Adversarial & Sequential Generation Tests', () => {
-    const mockSections: SectionItemResponse[] = [
-      { id: 'executive_summary', title: 'Executive Summary', available: true },
-      { id: 'profitability', title: 'Profitability Analysis', available: true },
-      { id: 'solvency_liquidity', title: 'Solvency & Liquidity', available: true },
-    ];
+  describe('ReportView Adversarial & Full-Report Generation Tests', () => {
+    const emptyTotals: FullReportTotals = {
+      numbers_cited: 0,
+      verified: 0,
+      unverified: 0,
+      unverified_mentions: [],
+      verified_pct: null,
+      unsupported_rate: null,
+      word_count: 0,
+      sections_expected: 10,
+      sections_found: 0,
+      missing_sections: [],
+      judged: false,
+      verdict_counts: null,
+    };
 
-    it('handles empty sections list from API gracefully', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([]);
+    function makeReport(overrides: Partial<FullReportResponse> = {}): FullReportResponse {
+      return {
+        ticker: 'AAPL',
+        fy: 2024,
+        markdown: '',
+        sections: [],
+        totals: emptyTotals,
+        model: 'local-4b',
+        latency_ms: 1000,
+        generated_at: '2026-12-06T10:00:00+00:00',
+        cached: false,
+        mentions: [],
+        excerpts: null,
+        verdicts: null,
+        ...overrides,
+      };
+    }
+
+    const generateButton = () => screen.getByRole('button', { name: /Generate full report/i });
+
+    it('handles a report with no topics and no figures without crashing', async () => {
+      vi.spyOn(api, 'generateFullReport').mockResolvedValue(makeReport({ markdown: '', sections: [] }));
 
       render(<ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />);
+      fireEvent.click(generateButton());
 
-      // Should show disclaimer
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /Regenerate/i })).toBeInTheDocument();
+      });
+      expect(screen.getByText('0 of 10')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
       expect(
         screen.getByText(/Educational analysis generated with AI assistance. Not investment advice./i)
       ).toBeInTheDocument();
-
-      await waitFor(() => {
-        expect(api.getSections).toHaveBeenCalledTimes(1);
-      });
-
-      // Does not throw and displays notice or empty report container
-      expect(screen.queryByText(/An unexpected error occurred/i)).not.toBeInTheDocument();
     });
 
-    it('handles partial failure during sequential generation and supports retry', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue(mockSections);
-
-      const generateSectionSpy = vi.spyOn(api, 'generateSection').mockImplementation(
-        async (_ticker: string, sectionId: string) => {
-          if (sectionId === 'executive_summary') {
-            return {
-              section_id: 'executive_summary',
-              text: 'Executive Summary: Revenue reached $391.0B in FY 2024.',
-              mentions: [
-                {
-                  text: '$391.0B',
-                  start: 35,
-                  end: 42,
-                  value: 391000000000,
-                  unit: 'USD',
-                  decimals: 1,
-                  status: 'verified',
-                  entry_id: 'rev_2024',
-                },
-              ],
-              unsupported_rate: 0.0,
-              verdicts: null,
-              model: 'local-4b',
-              latency_s: 1.1,
-              judged: false,
-            };
-          }
-          if (sectionId === 'profitability') {
-            throw new Error('API Error (503): BackendUnavailable - LM Studio is offline');
-          }
-          if (sectionId === 'solvency_liquidity') {
-            return {
-              section_id: 'solvency_liquidity',
-              text: 'Solvency: Current ratio stands at 1.05x with moderate debt.',
-              mentions: [
-                {
-                  text: '1.05x',
-                  start: 34,
-                  end: 39,
-                  value: 1.05,
-                  unit: 'x',
-                  decimals: 2,
-                  status: 'verified',
-                  entry_id: 'cr_2024',
-                },
-              ],
-              unsupported_rate: 0.0,
-              verdicts: null,
-              model: 'local-4b',
-              latency_s: 0.9,
-              judged: false,
-            };
-          }
-          throw new Error('Unexpected sectionId');
-        }
-      );
+    it('surfaces a failed full-report call and recovers when the user retries', async () => {
+      const markdown = '## Executive Summary\nRevenue reached $391.0B in FY 2024.\n\n## Solvency & Liquidity\nCurrent ratio stands at 1.05x.';
+      const spy = vi
+        .spyOn(api, 'generateFullReport')
+        .mockRejectedValueOnce(new Error('API Error (503): BackendUnavailable - LM Studio is offline'))
+        .mockResolvedValueOnce(makeReport({ markdown }));
 
       render(<ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />);
+      fireEvent.click(generateButton());
 
-      // 1. Wait for Section 1 (Executive Summary) to render successfully
+      // The failure is shown in an alert and no partial report is rendered.
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(/LM Studio is offline/i);
+      expect(screen.queryByRole('heading', { name: 'Executive Summary' })).toBeNull();
+      // Without a report, the primary button is still "Generate", which doubles as retry.
+      expect(screen.queryByRole('button', { name: /Regenerate/i })).toBeNull();
+
+      fireEvent.click(generateButton());
+
       await waitFor(() => {
-        expect(screen.getByText('Executive Summary')).toBeInTheDocument();
-        expect(screen.getByText(/Revenue reached/i)).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Executive Summary' })).toBeInTheDocument();
       });
-
-      // 2. Wait for Section 2 (Profitability Analysis) error and retry button
-      await waitFor(() => {
-        expect(screen.getByText('Profitability Analysis')).toBeInTheDocument();
-        expect(screen.getByText(/LM Studio is offline/i)).toBeInTheDocument();
-      });
-
-      // 3. Wait for Section 3 (Solvency & Liquidity) to succeed despite Section 2 failure
-      await waitFor(() => {
-        expect(screen.getByText('Solvency & Liquidity')).toBeInTheDocument();
-        expect(screen.getByText(/Current ratio stands at/i)).toBeInTheDocument();
-      });
-
-      // 4. Test Retry on the failed section (profitability)
-      // Mock generateSection to succeed on retry
-      generateSectionSpy.mockImplementation(async (_ticker: string, sectionId: string) => {
-        if (sectionId === 'profitability') {
-          return {
-            section_id: 'profitability',
-            text: 'Profitability Analysis: Gross margin expanded to 46.2%.',
-            mentions: [
-              {
-                text: '46.2%',
-                start: 48,
-                end: 53,
-                value: 46.2,
-                unit: 'pct',
-                decimals: 1,
-                status: 'verified',
-                entry_id: 'gm_2024',
-              },
-            ],
-            unsupported_rate: 0.0,
-            verdicts: null,
-            model: 'local-4b',
-            latency_s: 1.0,
-            judged: false,
-          };
-        }
-        throw new Error('Unexpected section');
-      });
-
-      // Find the Retry button for Profitability Analysis
-      const retryBtn = screen.getByRole('button', { name: /Retry Section/i });
-      expect(retryBtn).toBeInTheDocument();
-
-      fireEvent.click(retryBtn);
-
-      // Verify that Profitability Analysis recovers and renders content
-      await waitFor(() => {
-        const profCard = screen.getByTestId('section-card-profitability');
-        expect(profCard.textContent).toContain('Gross margin expanded to 46.2%');
-      });
+      expect(screen.getByText(/Revenue reached/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Solvency & Liquidity' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(spy).toHaveBeenCalledTimes(2);
     });
 
     it('renders LLM-as-a-judge verdicts accurately: supported, contradicted, not_verifiable', async () => {
-      const singleSection: SectionItemResponse[] = [
-        { id: 'executive_summary', title: 'Executive Summary', available: true },
+      const verdicts: JudgeVerdictResponse[] = [
+        {
+          claim: 'Revenue increased substantially YoY.',
+          verdict: 'supported',
+          evidence: ['10-K reported revenue increased by $7.8B YoY'],
+        },
+        {
+          claim: 'Cost of goods declined drastically.',
+          verdict: 'contradicted',
+          evidence: ['COGS actually increased by 2.1%'],
+        },
+        {
+          claim: 'R&D efficiency surpassed all historical records.',
+          verdict: 'not_verifiable',
+          evidence: ['Historical benchmark not found in filing context'],
+        },
       ];
-      vi.spyOn(api, 'getSections').mockResolvedValue(singleSection);
-
-      const sectionWithVerdicts: SectionReportResponse = {
-        section_id: 'executive_summary',
-        text: 'Apple reported strong performance with high revenue and expanding margins.',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: [
-          {
-            claim: 'Revenue increased substantially YoY.',
-            verdict: 'supported',
-            evidence: ['10-K reported revenue increased by $7.8B YoY'],
-          },
-          {
-            claim: 'Cost of goods declined drastically.',
-            verdict: 'contradicted',
-            evidence: ['COGS actually increased by 2.1%'],
-          },
-          {
-            claim: 'R&D efficiency surpassed all historical records.',
-            verdict: 'not_verifiable',
-            evidence: ['Historical benchmark not found in filing context'],
-          },
-        ],
-        model: 'deepseek-v3',
-        latency_s: 3.4,
-        judged: true,
-      };
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue(sectionWithVerdicts);
-
-      const { container } = render(
-        <ReportView ticker="AAPL" fy={2024} backend="openrouter" judge={true} />
+      vi.spyOn(api, 'generateFullReport').mockResolvedValue(
+        makeReport({
+          markdown: '## Executive Summary\nApple reported strong performance with high revenue and expanding margins.',
+          verdicts,
+          totals: { ...emptyTotals, judged: true, verdict_counts: { supported: 1, contradicted: 1, not_verifiable: 1 } },
+        })
       );
 
-      // Verify claims are present
+      render(<ReportView ticker="AAPL" fy={2024} backend="openrouter" judge={true} />);
+      fireEvent.click(generateButton());
+
       await waitFor(() => {
         expect(screen.getByText('Revenue increased substantially YoY.')).toBeInTheDocument();
       });
       expect(screen.getByText('Cost of goods declined drastically.')).toBeInTheDocument();
       expect(screen.getByText('R&D efficiency surpassed all historical records.')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Fact checks' })).toBeInTheDocument();
 
-      // Verify verdict indicators and attributes
-      expect(screen.getByText('Supported')).toBeInTheDocument();
-      expect(screen.getByText('Contradicted')).toBeInTheDocument();
-      expect(screen.getByText('Not Verifiable')).toBeInTheDocument();
+      // Each verdict gets its own label and a distinct colour family.
+      expect(screen.getByText('Supported').className).toMatch(/emerald/);
+      expect(screen.getByText('Contradicted').className).toMatch(/rose/);
+      expect(screen.getByText('Not verifiable').className).toMatch(/amber/);
 
-      expect(container.querySelector('[data-verdict="supported"]')).not.toBeNull();
-      expect(container.querySelector('[data-verdict="contradicted"]')).not.toBeNull();
-      expect(container.querySelector('[data-verdict="not_verifiable"]')).not.toBeNull();
-
-      // Verify evidence is displayed
       expect(screen.getByText(/10-K reported revenue increased by \$7\.8B YoY/i)).toBeInTheDocument();
     });
 
-    it('handles zero-mention sections with unsupported_rate null or 0.0', async () => {
-      const singleSection: SectionItemResponse[] = [
-        { id: 'qualitative_overview', title: 'Qualitative Overview', available: true },
-      ];
-      vi.spyOn(api, 'getSections').mockResolvedValue(singleSection);
-
-      const zeroMentionReport: SectionReportResponse = {
-        section_id: 'qualitative_overview',
-        text: 'This section contains strictly qualitative commentary without numerical data points.',
-        mentions: [],
-        unsupported_rate: null, // null unsupported rate
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.5,
-        judged: false,
-      };
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue(zeroMentionReport);
+    it('handles zero-mention topics with unsupported_rate and verified_pct null, with no NaN or Infinity', async () => {
+      const markdown =
+        '## Qualitative Overview\nThis section contains strictly qualitative commentary without numerical data points.';
+      vi.spyOn(api, 'generateFullReport').mockResolvedValue(
+        makeReport({
+          markdown,
+          sections: [{ id: 'qualitative_overview', title: 'Qualitative Overview', numbers_cited: 0, verified: 0, unverified: [] }],
+          totals: { ...emptyTotals, sections_found: 1, unsupported_rate: null, verified_pct: null },
+        })
+      );
 
       render(<ReportView ticker="MSFT" fy={2024} backend="local" judge={false} />);
+      fireEvent.click(generateButton());
 
       await waitFor(() => {
-        expect(screen.getByText('Qualitative Overview')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Qualitative Overview' })).toBeInTheDocument();
       });
-
+      expect(screen.getByText('No figures')).toBeInTheDocument();
+      expect(screen.getByText('—')).toBeInTheDocument(); // Verified stat with no figures
       expect(
         screen.getByText(/This section contains strictly qualitative commentary/i)
       ).toBeInTheDocument();
 
-      // Should not display NaN% or broken metric indicators
       expect(screen.queryByText(/\bNaN\b/)).not.toBeInTheDocument();
       expect(screen.queryByText(/NaN%/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Infinity/i)).not.toBeInTheDocument();
     });
 
     it('ensures disclaimer is persistently visible across all view states', async () => {
-      vi.spyOn(api, 'getSections').mockReturnValue(new Promise(() => {})); // Never resolves (infinite loading)
+      const disclaimer = /Educational analysis generated with AI assistance. Not investment advice./i;
+      vi.spyOn(api, 'generateFullReport').mockReturnValue(new Promise(() => {})); // never resolves
 
       render(<ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />);
+      expect(screen.getByText(disclaimer)).toBeInTheDocument();
 
-      // Disclaimer must be visible during initial loading state
-      expect(
-        screen.getByText(/Educational analysis generated with AI assistance. Not investment advice./i)
-      ).toBeInTheDocument();
+      fireEvent.click(generateButton());
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(screen.getByText(disclaimer)).toBeInTheDocument();
     });
 
-    it('passes updated backend and judge parameters when props change', async () => {
-      const singleSection: SectionItemResponse[] = [
-        { id: 'executive_summary', title: 'Executive Summary', available: true },
-      ];
-      vi.spyOn(api, 'getSections').mockResolvedValue(singleSection);
-      const generateSpy = vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'executive_summary',
-        text: 'Summary content.',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 1.0,
-        judged: false,
-      });
+    it('passes updated backend and judge parameters when props change, and drops the stale report', async () => {
+      const spy = vi
+        .spyOn(api, 'generateFullReport')
+        .mockResolvedValue(makeReport({ markdown: '## Executive Summary\nSummary content.' }));
 
-      const { rerender } = render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
-      );
+      const { rerender } = render(<ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />);
+      fireEvent.click(generateButton());
 
       await waitFor(() => {
-        expect(generateSpy).toHaveBeenCalledWith(
-          'AAPL',
-          'executive_summary',
-          expect.objectContaining({ fy: 2024, backend: 'local', judge: false })
-        );
+        expect(spy).toHaveBeenCalledWith('AAPL', expect.objectContaining({ fy: 2024, backend: 'local', judge: false }));
+      });
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: 'Executive Summary' })).toBeInTheDocument();
       });
 
-      // Rerender with judge: true and backend: 'openrouter'
-      rerender(
-        <ReportView ticker="AAPL" fy={2024} backend="openrouter" judge={true} />
-      );
+      // Changing backend/judge must not keep showing the report generated under the old settings.
+      rerender(<ReportView ticker="AAPL" fy={2024} backend="openrouter" judge={true} />);
+      expect(screen.queryByRole('heading', { name: 'Executive Summary' })).toBeNull();
+      expect(generateButton()).toBeInTheDocument();
+
+      fireEvent.click(generateButton());
 
       await waitFor(() => {
-        expect(generateSpy).toHaveBeenCalledWith(
-          'AAPL',
-          'executive_summary',
-          expect.objectContaining({ fy: 2024, backend: 'openrouter', judge: true })
-        );
+        expect(spy).toHaveBeenLastCalledWith('AAPL', expect.objectContaining({ fy: 2024, backend: 'openrouter', judge: true }));
       });
     });
   });

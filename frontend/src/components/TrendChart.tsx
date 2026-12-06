@@ -57,28 +57,28 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   if (sortedYears.length === 0) {
     return (
-      <div className={`bg-white p-6 rounded-lg border border-gray-200 text-center text-gray-500 text-sm ${className}`}>
+      <div className={`bg-surface p-6 rounded-lg border border-zinc-200 text-center text-zinc-500 text-sm ${className}`}>
         No historical financial trend data available.
       </div>
     );
   }
 
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 shadow-sm p-5 ${className}`}>
+    <div className={`rounded-xl border border-zinc-200 bg-surface shadow-card p-5 ${className}`}>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
         <div>
-          <h3 className="font-semibold text-gray-900 text-base">Multi-Year Financial Trends</h3>
-          <p className="text-xs text-gray-500">Historical performance across {sortedYears.length} fiscal years</p>
+          <h3 className="font-semibold text-zinc-900 text-base">Multi-Year Financial Trends</h3>
+          <p className="text-xs text-zinc-500">Historical performance across {sortedYears.length} fiscal years</p>
         </div>
 
-        <div className="flex rounded-md shadow-sm border border-gray-200 p-0.5 bg-gray-50 text-xs font-medium">
+        <div className="flex rounded-md shadow-card border border-zinc-200 p-0.5 bg-zinc-50 text-xs font-medium">
           <button
             type="button"
             onClick={() => setChartMode('combined')}
-            className={`px-3 py-1 rounded transition-colors ${
+            className={`rounded-md px-2.5 py-1 transition-colors ${
               chartMode === 'combined'
-                ? 'bg-white text-gray-900 shadow-xs font-semibold'
-                : 'text-gray-600 hover:text-gray-900'
+                ? 'bg-surface text-zinc-900 shadow-card font-semibold'
+                : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
             Revenue & Margins
@@ -86,10 +86,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <button
             type="button"
             onClick={() => setChartMode('margins')}
-            className={`px-3 py-1 rounded transition-colors ${
+            className={`rounded-md px-2.5 py-1 transition-colors ${
               chartMode === 'margins'
-                ? 'bg-white text-gray-900 shadow-xs font-semibold'
-                : 'text-gray-600 hover:text-gray-900'
+                ? 'bg-surface text-zinc-900 shadow-card font-semibold'
+                : 'text-zinc-600 hover:text-zinc-900'
             }`}
           >
             Margins Only (%)
@@ -123,9 +123,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   return [`${value}%`, name];
                 }}
                 contentStyle={{
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'rgb(var(--surface))',
                   borderRadius: '0.5rem',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid rgb(var(--zinc-200))',
                   boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
                   fontSize: '12px',
                 }}
@@ -165,9 +165,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               <Tooltip
                 formatter={(value: any, name: string) => [`${value}%`, name]}
                 contentStyle={{
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'rgb(var(--surface))',
                   borderRadius: '0.5rem',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid rgb(var(--zinc-200))',
                   boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
                   fontSize: '12px',
                 }}

@@ -83,6 +83,61 @@ def writer_messages(
     ]
 
 
+FULL_REPORT_SYSTEM_PROMPT = """You are a professional financial analyst writing ONE complete, educational annual report for retail investors / students.
+Your objective is a single cohesive document covering every topic listed in the user message, in the order given.
+
+Strict Rules:
+1. Use only numbers from the provided Financial Facts list. Copy them exactly as displayed. Never invent, round, convert or compute numbers.
+2. Never perform your own arithmetic. Describe direction in words (increased, declined, expanded, contracted, improved, deteriorated).
+3. No investment advice and no buy/sell recommendations.
+4. Qualitative risk statements must be grounded in the Filing Excerpts and cite them inline using their bracketed id, e.g. [E12]. Do not cite ids that are not listed.
+5. Output Markdown only. Use exactly one "## " heading per topic, using the exact topic title given, in the given order, followed by the topic body (roughly 100-160 words per topic).
+6. Start with a "## Executive Summary" section (roughly 80-120 words) that synthesizes the whole report.
+7. End with a "## Bottom Line" section (roughly 40-80 words) with a balanced takeaway.
+8. Do not add any other "## " headings. Do not write a title line or preamble before the Executive Summary."""
+
+
+def full_report_messages(
+    company: Company,
+    fy: int,
+    sections: list[Section],
+    entries: list[LedgerEntry],
+    excerpts: list[Excerpt] | None = None,
+) -> list[dict[str, str]]:
+    """Build messages for the single-call full report writer.
+
+    One ledger list covers every requested section; the user message names each topic
+    with its guidance so the model writes all of them in one completion.
+    """
+    user_lines: list[str] = [
+        f"Company: {company.name} ({company.ticker})",
+        f"Fiscal Year: FY{fy}",
+        "",
+        "Topics (write one ## heading per topic, in this order):",
+    ]
+    for section in sections:
+        user_lines.append(f"- {section.title} :: {section.guidance}")
+
+    user_lines.append("")
+    user_lines.append("Financial Facts (allowed numbers):")
+    for entry in entries:
+        user_lines.append(f"{entry.id} | {entry.label} | {entry.display} | {entry.period}")
+
+    if excerpts:
+        user_lines.append("")
+        user_lines.append("Filing Excerpts (qualitative context, cite as [id]):")
+        for exc in excerpts:
+            user_lines.append(f"[{exc.id}] {exc.text}")
+
+    user_lines.append("")
+    user_lines.append("Write the full report now following all rules strictly:")
+
+    return [
+        {"role": "system", "content": FULL_REPORT_SYSTEM_PROMPT},
+        {"role": "user", "content": "\n".join(user_lines)},
+    ]
+
+
 def baseline_messages(
     company: Company,
     fy: int,

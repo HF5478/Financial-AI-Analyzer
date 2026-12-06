@@ -61,7 +61,7 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
       badge:
         revenueGrowth !== null ? (
           <span
-            className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded ${
+            className={`inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full ${
               revenueGrowth >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
             }`}
           >
@@ -85,7 +85,7 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
       badge:
         netIncomeGrowth !== null ? (
           <span
-            className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded ${
+            className={`inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full ${
               netIncomeGrowth >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
             }`}
           >
@@ -110,11 +110,11 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
           : '—',
       badge:
         grossMarginStatus === 'missing_input' ? (
-          <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700">
+          <span className="inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">
             missing input
           </span>
         ) : (
-          <span className="text-xs text-gray-500 font-mono">pct</span>
+          null
         ),
       icon: Percent,
       iconColor: 'text-emerald-600 bg-emerald-50',
@@ -128,11 +128,11 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
           : '—',
       badge:
         currentRatioStatus === 'missing_input' ? (
-          <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700">
+          <span className="inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">
             missing input
           </span>
         ) : (
-          <span className="text-xs text-gray-500 font-mono">liquidity</span>
+          null
         ),
       icon: Activity,
       iconColor: 'text-purple-600 bg-purple-50',
@@ -146,10 +146,10 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
         return (
           <div
             key={card.id}
-            className="bg-white p-5 rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
+            className="rounded-xl border border-zinc-200 bg-surface p-5 shadow-card transition-shadow duration-200 hover:shadow-pop"
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
                 {card.title}
               </span>
               <div className={`p-2 rounded-lg ${card.iconColor}`}>
@@ -158,13 +158,13 @@ export const KpiCards: React.FC<KpiCardsProps> = ({
             </div>
 
             <div className="flex items-baseline justify-between">
-              <div className="text-2xl font-bold font-mono text-gray-900">
+              <div className="num text-2xl font-semibold tracking-tight text-zinc-900">
                 {card.value}
               </div>
               <div>{card.badge}</div>
             </div>
 
-            <div className="mt-2 text-xs text-gray-400">
+            <div className="mt-2 text-xs text-zinc-500">
               Fiscal Year {fy}
             </div>
           </div>

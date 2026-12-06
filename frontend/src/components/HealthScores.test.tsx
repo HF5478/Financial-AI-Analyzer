@@ -54,7 +54,7 @@ describe('HealthScores Component', () => {
 
   it('renders loading skeleton when loading=true', () => {
     const { container } = render(<HealthScores loading={true} />);
-    expect(container.querySelectorAll('.animate-pulse').length).toBe(3);
+    expect(container.querySelectorAll('.animate-pulse').length).toBe(5);
   });
 
   it('renders error message when error is provided', () => {
@@ -221,5 +221,80 @@ describe('HealthScores Component', () => {
     // Toggle hide
     fireEvent.click(screen.getByText('Hide 8 Variables'));
     expect(screen.queryByText('Beneish M-Score Variables')).not.toBeInTheDocument();
+  });
+
+  describe('Dechow F and CHS cards', () => {
+    const dechow: ScoreResult = {
+      name: 'dechow_f',
+      value: 1.234,
+      label: 'above_normal',
+      components: { RSST_ACC: 0.05, PROB: 0.0046, defaulted_inventory: 1.0 },
+      status: 'ok',
+      notes: ['Fallback used'],
+    };
+    const chs: ScoreResult = {
+      name: 'chs',
+      value: 0.000123,
+      label: 'elevated',
+      components: {
+        NIMTAAVG: 0.01, TLMTA: 0.3, EXRETAVG: 0.0, SIGMA: 0.25, RSIZE: -2.5, CASHMTA: 0.1, MB: 5.2, PRICE: 2.7,
+        logit_x: -9.0, percentile_all: 93.2, percentile_peers: 71.5, table_n: 405, peer_n: 12,
+      },
+      status: 'ok',
+      notes: ['Quarterly net income approximated'],
+    };
+
+    it('renders Dechow value, amber badge, explainer and notes', () => {
+      render(<HealthScores scores={{ ...sampleScores, dechow_f: dechow }} />);
+      expect(screen.getByTestId('dechow-value')).toHaveTextContent('1.23');
+      expect(screen.getByTestId('dechow-badge')).toHaveTextContent('Above Normal');
+      expect(screen.getByTestId('dechow-badge').className).toContain('amber');
+      expect(
+        screen.getByText('Dechow et al. (2011) misstatement risk relative to base rate; 1.0 = average firm'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Fallback used')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('View Dechow Components'));
+      expect(screen.getByTestId('dechow-components')).toHaveTextContent('RSST_ACC');
+      expect(screen.getByTestId('dechow-components')).not.toHaveTextContent('defaulted_inventory');
+    });
+
+    it.each([
+      ['normal', 'emerald'],
+      ['above_normal', 'amber'],
+      ['substantial', 'orange'],
+      ['high', 'rose'],
+    ])('colors Dechow label %s with %s', (label, cls) => {
+      render(<HealthScores scores={{ dechow_f: { ...dechow, label } }} />);
+      expect(screen.getByTestId('dechow-badge').className).toContain(cls);
+    });
+
+    it('renders CHS probability with precision, percentiles, badge and inputs', () => {
+      render(<HealthScores scores={{ ...sampleScores, chs }} />);
+      expect(screen.getByTestId('chs-value')).toHaveTextContent('0.0123%');
+      expect(screen.getByTestId('chs-badge')).toHaveTextContent('Elevated');
+      expect(screen.getByTestId('chs-badge').className).toContain('orange');
+      expect(screen.getByTestId('chs-percentiles')).toHaveTextContent('93.2th percentile');
+      expect(screen.getByTestId('chs-percentiles')).toHaveTextContent('71.5th percentile');
+      expect(screen.getByText(/Absolute levels are tiny for large caps; compare percentiles\./)).toBeInTheDocument();
+      fireEvent.click(screen.getByText('View CHS Inputs'));
+      expect(screen.getByTestId('chs-inputs')).toHaveTextContent('SIGMA');
+      expect(screen.getByTestId('chs-inputs')).toHaveTextContent('0.2500');
+    });
+
+    it('handles CHS missing_input and absent percentile table gracefully', () => {
+      const { rerender } = render(
+        <HealthScores
+          scores={{
+            chs: { name: 'chs', value: null, label: null, components: {}, status: 'missing_input', notes: ['Price history unavailable'] },
+          }}
+        />,
+      );
+      expect(screen.getByTestId('chs-value')).toHaveTextContent('—');
+      expect(screen.getByTestId('chs-badge')).toHaveTextContent('Missing Data');
+      expect(screen.getByText('Price history unavailable')).toBeInTheDocument();
+      rerender(<HealthScores scores={{ chs: { ...chs, label: null, components: { SIGMA: 0.2 } } }} />);
+      expect(screen.getByTestId('chs-badge')).toHaveTextContent('No Percentile Table');
+      expect(screen.queryByTestId('chs-percentiles')).not.toBeInTheDocument();
+    });
   });
 });

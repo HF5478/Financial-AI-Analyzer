@@ -384,7 +384,7 @@ class TestAltmanZ2Adversarial:
             (1.1000, "grey"),
             (1.0999, "distress"),
             (1.0000, "distress"),
-            (-1.5000, "distress"),
+            (-1.5000, "not_meaningful"),  # negative book equity
         ],
     )
     def test_altman_z2_exact_boundary_zones(self, expected_z: float, target_label: str):
@@ -554,7 +554,7 @@ class TestAltmanZ2Adversarial:
         assert score.status == "ok"
         assert score.value is not None
         assert score.value < 0.0
-        assert score.label == "distress"
+        assert score.label == "not_meaningful"
 
 
 # ============================================================================

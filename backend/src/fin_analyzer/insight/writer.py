@@ -48,6 +48,7 @@ from fin_analyzer.insight.prompts import (
 )
 from fin_analyzer.insight.retrieval import ExcerptIndex, chunk
 from fin_analyzer.insight.sections import Section, get_section
+from fin_analyzer.market.chs_service import compute_chs_for_company
 from fin_analyzer.storage.cache import Cache
 
 __all__ = [
@@ -95,6 +96,50 @@ def _find_coverage_list_path() -> Path:
     return candidates[0]
 
 
+def build_company_ledger(
+    company: Company,
+    fy: int,
+    cfg: Settings,
+    *,
+    facts: AnnualFacts | None = None,
+    ratios: dict[int, dict[str, RatioValue]] | None = None,
+) -> Ledger:
+    """Build the fact ledger for a company and fiscal year (shared by section and full reports)."""
+    if facts is None:
+        cache = Cache(cfg.cache_db)
+        sec_client = SecClient(user_agent=cfg.sec_user_agent, cache=cache)
+        raw_facts = fetch_company_facts(sec_client, company.cik)
+        facts = align_annual_facts(raw_facts)
+
+    if ratios is None:
+        ratios = compute_ratios(facts)
+
+    scores = compute_scores(facts, fy)
+    flags = detect_flags(facts, ratios, scores, fy)
+    try:
+        scores["chs"] = compute_chs_for_company(company, facts, fy, Cache(cfg.cache_db))
+    except Exception:
+        pass  # CHS is optional market-based context
+    peers_extras: dict[str, Any] = {}
+    try:
+        cache = Cache(cfg.cache_db)
+        table = PeerTable.load(cache)
+        if not table.get_ratios(company.ticker, fy) and fy in ratios:
+            if company.ticker.upper() not in table.data:
+                table.data[company.ticker.upper()] = {}
+            table.data[company.ticker.upper()][fy] = {
+                k: rv.value for k, rv in ratios[fy].items()
+            }
+        peers_extras = peer_stats(company.ticker, fy, table)
+    except Exception:
+        peers_extras = {}
+
+    extras: dict[str, Any] = {"scores": scores, "red_flags": flags}
+    if peers_extras:
+        extras["peers"] = peers_extras
+    return build_ledger(company, facts, ratios, fy, extras=extras)
+
+
 def generate_section(
     ticker: str,
     fy: int,
@@ -129,35 +174,7 @@ def generate_section(
 
     # 3. Resolve ledger (and intermediate facts/ratios if ledger not provided)
     if ledger is None:
-        if facts is None:
-            cache = Cache(cfg.cache_db)
-            sec_client = SecClient(user_agent=cfg.sec_user_agent, cache=cache)
-            raw_facts = fetch_company_facts(sec_client, company.cik)
-            facts = align_annual_facts(raw_facts)
-
-        if ratios is None:
-            ratios = compute_ratios(facts)
-
-        scores = compute_scores(facts, fy)
-        flags = detect_flags(facts, ratios, scores, fy)
-        peers_extras: dict[str, Any] = {}
-        try:
-            cache = Cache(cfg.cache_db)
-            table = PeerTable.load(cache)
-            if not table.get_ratios(company.ticker, fy) and fy in ratios:
-                if company.ticker.upper() not in table.data:
-                    table.data[company.ticker.upper()] = {}
-                table.data[company.ticker.upper()][fy] = {
-                    k: rv.value for k, rv in ratios[fy].items()
-                }
-            peers_extras = peer_stats(company.ticker, fy, table)
-        except Exception:
-            peers_extras = {}
-
-        extras: dict[str, Any] = {"scores": scores, "red_flags": flags}
-        if peers_extras:
-            extras["peers"] = peers_extras
-        ledger = build_ledger(company, facts, ratios, fy, extras=extras)
+        ledger = build_company_ledger(company, fy, cfg, facts=facts, ratios=ratios)
 
     # 4. Slice ledger for section tags and fiscal year
     entries = ledger.slice(section.tags, fy)

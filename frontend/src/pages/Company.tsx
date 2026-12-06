@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, RefreshCw, AlertCircle, FileText, Activity, Users, ShieldAlert, BarChart3, MessageSquare } from 'lucide-react';
-import { CompanyFinancialsResponse, CompanyResponse, getFinancials, getAnalysis, AnalysisResponse } from '../api';
+import { ArrowLeft, RefreshCw, AlertCircle, FileText, Activity, Users, ShieldAlert, BarChart3, MessageSquare, BrainCircuit } from 'lucide-react';
+import { CompanyFinancialsResponse, CompanyResponse, getFinancials, getAnalysis, AnalysisResponse, getModels, ModelsResponse } from '../api';
 import Disclaimer from '../components/Disclaimer';
 import BackendSelector, { BackendType } from '../components/BackendSelector';
 import KpiCards from '../components/KpiCards';
@@ -11,7 +11,10 @@ import PeerBenchmarking from '../components/PeerBenchmarking';
 import RedFlags from '../components/RedFlags';
 import ReportView from '../components/ReportView';
 import ChatPanel from '../components/ChatPanel';
-import ToneAnalysis from '../components/ToneAnalysis';
+import PriceChart from '../components/PriceChart';
+import ModelSignals from '../components/ModelSignals';
+import { Badge } from '../components/ui/Badge';
+import { Card } from '../components/ui/Card';
 
 interface CompanyProps {
   ticker: string;
@@ -21,7 +24,7 @@ interface CompanyProps {
   className?: string;
 }
 
-type TabKey = 'overview' | 'ratios' | 'health' | 'peers' | 'flags' | 'report' | 'chat';
+type TabKey = 'overview' | 'ratios' | 'health' | 'peers' | 'flags' | 'models' | 'report' | 'chat';
 
 export const Company: React.FC<CompanyProps> = ({
   ticker,
@@ -109,24 +112,53 @@ export const Company: React.FC<CompanyProps> = ({
     };
   }, [ticker, activeFy]);
 
+  const [models, setModels] = useState<ModelsResponse | null>(null);
+  const [modelsLoading, setModelsLoading] = useState<boolean>(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ticker) return;
+    let isMounted = true;
+    setModelsLoading(true);
+    setModelsError(null);
+
+    getModels(ticker)
+      .then((data) => {
+        if (!isMounted) return;
+        setModels(data);
+      })
+      .catch((err: any) => {
+        if (!isMounted) return;
+        setModelsError(err.message || `Failed to fetch model signals for ${ticker}`);
+      })
+      .finally(() => {
+        if (isMounted) setModelsLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [ticker]);
+
   const tabs: Array<{ key: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { key: 'overview', label: 'Overview', icon: BarChart3 },
     { key: 'ratios', label: 'Ratios', icon: Activity },
     { key: 'health', label: 'Health Scores', icon: ShieldAlert },
     { key: 'peers', label: 'Peers', icon: Users },
     { key: 'flags', label: 'Red Flags', icon: AlertCircle },
+    { key: 'models', label: 'Models', icon: BrainCircuit },
     { key: 'report', label: 'AI Report', icon: FileText },
     { key: 'chat', label: 'Chat', icon: MessageSquare },
   ];
 
   return (
-    <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 ${className}`}>
+    <div className={`mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 ${className}`}>
       {/* Top Bar Navigation */}
       <div className="flex items-center justify-between mb-4">
         <button
           type="button"
           onClick={onBackToSearch}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-indigo-600 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Search</span>
@@ -136,23 +168,21 @@ export const Company: React.FC<CompanyProps> = ({
       </div>
 
       {/* Header Banner */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
+      <div className="mb-6 rounded-xl border border-zinc-200 bg-surface p-5 shadow-card sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <span className="font-mono font-extrabold text-xl sm:text-2xl bg-indigo-600 text-white px-3 py-1 rounded-lg shadow-xs">
+              <span className="font-mono font-semibold tracking-tight text-xl sm:text-2xl bg-indigo-600 text-white px-3 py-1 rounded-lg shadow-card">
                 {ticker.toUpperCase()}
               </span>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{companyName}</h1>
+              <h1 className="text-xl font-semibold tracking-tight text-zinc-900 sm:text-2xl">{companyName}</h1>
             </div>
 
-            <div className="mt-2 text-xs sm:text-sm text-gray-500 flex flex-wrap items-center gap-x-4 gap-y-1">
-              {sic && <span>SIC: <strong className="text-gray-700">{sic}</strong></span>}
-              {sicDesc && <span>Sector: <strong className="text-gray-700">{sicDesc}</strong></span>}
-              {cik && <span>CIK: <strong className="text-gray-700">{cik}</strong></span>}
-              <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-medium">
-                10-K Audited Facts
-              </span>
+            <div className="mt-2 text-xs sm:text-sm text-zinc-500 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {sic && <span>SIC: <strong className="text-zinc-700">{sic}</strong></span>}
+              {sicDesc && <span>Sector: <strong className="text-zinc-700">{sicDesc}</strong></span>}
+              {cik && <span>CIK: <strong className="text-zinc-700">{cik}</strong></span>}
+              <Badge tone="emerald">10-K Audited Facts</Badge>
             </div>
           </div>
 
@@ -165,7 +195,7 @@ export const Company: React.FC<CompanyProps> = ({
                     initialCompany ?? { ticker, name: companyName, cik: 0, sic: 0, sic_description: '' },
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-card transition-colors duration-150 hover:bg-indigo-500 focus-visible:outline-offset-2"
               >
                 Compare with…
               </button>
@@ -173,15 +203,15 @@ export const Company: React.FC<CompanyProps> = ({
 
             {/* Fiscal Year Selector */}
             {fiscalYears.length > 0 && (
-              <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg p-1.5">
-                <label htmlFor="fy-selector" className="text-xs font-semibold text-gray-500 uppercase px-1">
+              <div className="flex items-center gap-1.5 bg-zinc-50 border border-zinc-200 rounded-lg p-1.5">
+                <label htmlFor="fy-selector" className="text-xs font-semibold text-zinc-500 uppercase px-1">
                   Fiscal Year:
                 </label>
                 <select
                   id="fy-selector"
                   value={activeFy}
                   onChange={(e) => setSelectedFy(Number(e.target.value))}
-                  className="bg-white border border-gray-300 rounded px-2.5 py-1 text-sm font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="bg-surface border border-zinc-300 rounded px-2.5 py-1 text-sm font-semibold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   {fiscalYears.map((y) => (
                     <option key={y} value={y}>
@@ -207,8 +237,8 @@ export const Company: React.FC<CompanyProps> = ({
       </div>
 
       {/* Tabs Navigation */}
-      <div className="border-b border-gray-200 mb-6">
-        <nav className="flex space-x-2 sm:space-x-6 overflow-x-auto" aria-label="Tabs">
+      <div className="sticky top-16 z-20 -mx-4 mb-6 border-b border-zinc-200 bg-zinc-50/90 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <nav className="-mb-px flex gap-1 overflow-x-auto sm:gap-4" aria-label="Tabs">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.key;
@@ -216,14 +246,15 @@ export const Company: React.FC<CompanyProps> = ({
               <button
                 key={tab.key}
                 type="button"
+                aria-current={isActive ? 'true' : undefined}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 py-3 px-3 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${
+                className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-offset-[-2px] ${
                   isActive
-                    ? 'border-indigo-600 text-indigo-600 font-semibold'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                    : 'border-transparent text-zinc-500 hover:border-zinc-300 hover:text-zinc-900'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-600' : 'text-gray-400'}`} />
+                <Icon className={`h-4 w-4 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-400'}`} aria-hidden="true" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -233,14 +264,14 @@ export const Company: React.FC<CompanyProps> = ({
 
       {/* Loading & Error States */}
       {loading && (
-        <div className="p-12 text-center bg-white rounded-xl border border-gray-200 shadow-sm">
+        <Card className="p-12 text-center">
           <RefreshCw className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-3" />
-          <p className="text-sm font-medium text-gray-700">Loading aligned financial facts and ratios...</p>
-        </div>
+          <p className="text-sm font-medium text-zinc-700">Loading aligned financial facts and ratios...</p>
+        </Card>
       )}
 
       {error && !loading && (
-        <div className="p-6 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
           <div className="flex items-center gap-2 font-semibold">
             <AlertCircle className="w-5 h-5 text-rose-600" />
             <span>Unable to load company data</span>
@@ -255,6 +286,8 @@ export const Company: React.FC<CompanyProps> = ({
           {/* TAB 1: Overview */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
+              <PriceChart ticker={ticker} />
+
               <KpiCards
                 fy={activeFy}
                 facts={currentFacts}
@@ -266,13 +299,6 @@ export const Company: React.FC<CompanyProps> = ({
                 fiscalYears={fiscalYears}
                 facts={financials.facts}
                 ratios={financials.ratios}
-              />
-
-              <ToneAnalysis
-                tone={analysis?.tone}
-                loading={analysisLoading}
-                error={analysisError}
-                fy={activeFy}
               />
             </div>
           )}
@@ -318,7 +344,16 @@ export const Company: React.FC<CompanyProps> = ({
             />
           )}
 
-          {/* TAB 6: AI Report */}
+          {/* TAB 6: Models (trained-model signals) */}
+          {activeTab === 'models' && (
+            <ModelSignals
+              models={models}
+              loading={modelsLoading}
+              error={modelsError}
+            />
+          )}
+
+          {/* TAB 7: AI Report */}
           {activeTab === 'report' && (
             <ReportView
               ticker={ticker}
@@ -328,7 +363,7 @@ export const Company: React.FC<CompanyProps> = ({
             />
           )}
 
-          {/* TAB 7: Chat */}
+          {/* TAB 8: Chat */}
           {activeTab === 'chat' && (
             <ChatPanel ticker={ticker} fy={activeFy} backend={backend} />
           )}

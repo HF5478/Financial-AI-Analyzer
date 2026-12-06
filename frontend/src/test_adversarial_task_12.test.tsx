@@ -64,7 +64,6 @@ describe('Adversarial Test Suite: Task 12 Health Scores (Altman Z″, Piotroski 
         },
         flags: [],
         peers: {},
-        tone: null,
       };
 
       globalThis.fetch = vi.fn().mockResolvedValue({
@@ -140,7 +139,6 @@ describe('Adversarial Test Suite: Task 12 Health Scores (Altman Z″, Piotroski 
           scores: {},
           flags: [],
           peers: {},
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -177,7 +175,6 @@ describe('Adversarial Test Suite: Task 12 Health Scores (Altman Z″, Piotroski 
         },
         flags: [],
         peers: {},
-        tone: null,
       };
 
       globalThis.fetch = vi.fn().mockResolvedValue({
@@ -214,7 +211,6 @@ describe('Adversarial Test Suite: Task 12 Health Scores (Altman Z″, Piotroski 
             },
             flags: [],
             peers: {},
-            tone: null,
           }),
         } as unknown as Response);
 
@@ -243,7 +239,6 @@ describe('Adversarial Test Suite: Task 12 Health Scores (Altman Z″, Piotroski 
             },
             flags: [],
             peers: {},
-            tone: null,
           }),
         } as unknown as Response);
 
@@ -282,7 +277,6 @@ describe('Adversarial Test Suite: Task 12 Health Scores (Altman Z″, Piotroski 
           },
           flags: [],
           peers: {},
-          tone: null,
         }),
       } as unknown as Response);
 

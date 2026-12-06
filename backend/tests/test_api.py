@@ -51,7 +51,6 @@ def test_health_reports_backends(client: TestClient, monkeypatch: pytest.MonkeyP
         openrouter_api_key="sk-or-test-key-12345",
         judge_enabled=True,
     )
-    from fin_analyzer.config import get_settings
     monkeypatch.setattr("fin_analyzer.api.routes_companies.get_settings", lambda: custom_settings)
 
     resp = client.get("/api/health")
@@ -395,10 +394,7 @@ def test_analysis_placeholder_shape(client: TestClient) -> None:
             assert "description" in flag
             assert "evidence_ids" in flag
     assert isinstance(data["peers"], dict)
-    assert data["tone"] is None or isinstance(data["tone"], dict)
-    if isinstance(data["tone"], dict):
-        assert "net_tone" in data["tone"]
-        assert "words" in data["tone"]
+    assert "tone" not in data
 
     # Missing fy query parameter returns 422 Unprocessable Entity
     resp_missing_fy = client.get("/api/companies/AAPL/analysis")

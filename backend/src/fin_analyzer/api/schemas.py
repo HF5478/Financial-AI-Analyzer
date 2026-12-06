@@ -58,15 +58,71 @@ class CompanyFinancialsResponse(BaseModel):
     ratios: dict[int, dict[str, RatioValueResponse]]
 
 
+class ToneResultResponse(BaseModel):
+    """Loughran-McDonald counts and scores for one text section."""
+
+    positive: int
+    negative: int
+    uncertainty: int
+    words: int
+    net_tone: float | None
+    uncertainty_share: float | None
+
+
+class RiskIntensityResponse(BaseModel):
+    """Negative and uncertainty words per 1,000 words of Item 1A (risk factors)."""
+
+    negative_per_1k: float | None
+    uncertainty_per_1k: float | None
+    words: int
+
+
+class ToneHistoryItemResponse(BaseModel):
+    """Item 7 net tone for one fiscal year."""
+
+    fy: int
+    net_tone: float | None
+    words: int
+
+
+def _empty_tone_result() -> ToneResultResponse:
+    return ToneResultResponse(
+        positive=0,
+        negative=0,
+        uncertainty=0,
+        words=0,
+        net_tone=None,
+        uncertainty_share=None,
+    )
+
+
+def _empty_risk_intensity() -> RiskIntensityResponse:
+    return RiskIntensityResponse(negative_per_1k=None, uncertainty_per_1k=None, words=0)
+
+
+class ToneAnalysisResponse(BaseModel):
+    """Management tone block. Main tone is Item 7 (MD&A) only; Item 1A is reported separately.
+
+    The defaults describe "no filing text": nothing is available and nothing is shown as 0.
+    """
+
+    item7: ToneResultResponse = Field(default_factory=_empty_tone_result)
+    item7_available: bool = False
+    risk_1a: RiskIntensityResponse = Field(default_factory=_empty_risk_intensity)
+    history: list[ToneHistoryItemResponse] = Field(default_factory=list)
+    peer_median: float | None = None
+    peer_count: int = 0
+    change_vs_prior: float | None = None
+
+
 class AnalysisResponse(BaseModel):
-    """Company analysis overview (health scores, red flags, peers, tone)."""
+    """Company analysis overview (health scores, red flags, peers)."""
 
     ticker: str
     fy: int
     scores: dict[str, Any] = Field(default_factory=dict)
     flags: list[Any] = Field(default_factory=list)
     peers: dict[str, Any] = Field(default_factory=dict)
-    tone: Any | None = None
 
 
 class SectionItemResponse(BaseModel):
@@ -126,6 +182,59 @@ class SectionReportResponse(BaseModel):
     latency_s: float
     judged: bool
     excerpts: list[ExcerptResponse] | None = None
+
+
+class FullReportRequest(BaseModel):
+    """Payload to generate the single consolidated report."""
+
+    fy: int | None = None
+    backend: Literal["local", "openrouter"] = "local"
+    judge: bool = False
+    refresh: bool = False
+
+
+class FullReportSectionStat(BaseModel):
+    """Per-heading numeric verification for the consolidated report."""
+
+    id: str
+    title: str
+    numbers_cited: int
+    verified: int
+    unverified: list[str]
+
+
+class FullReportTotals(BaseModel):
+    """Whole-report numeric and judge totals."""
+
+    numbers_cited: int
+    verified: int
+    unverified: int
+    unverified_mentions: list[str]
+    verified_pct: float | None
+    unsupported_rate: float | None
+    word_count: int
+    sections_expected: int
+    sections_found: int
+    missing_sections: list[str]
+    judged: bool
+    verdict_counts: dict[str, int] | None = None
+
+
+class FullReportResponse(BaseModel):
+    """One consolidated, verified Markdown report."""
+
+    ticker: str
+    fy: int
+    markdown: str
+    sections: list[FullReportSectionStat]
+    totals: FullReportTotals
+    model: str
+    latency_ms: int
+    generated_at: str
+    cached: bool
+    mentions: list[MentionResponse]
+    excerpts: list[ExcerptResponse] | None = None
+    verdicts: list[JudgeVerdictResponse] | None = None
 
 
 class ChatTurn(BaseModel):

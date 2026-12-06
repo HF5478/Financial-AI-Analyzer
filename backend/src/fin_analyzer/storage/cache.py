@@ -16,6 +16,7 @@ class Cache:
             str(self.db_path),
             check_same_thread=False,
             autocommit=False,
+            timeout=30.0,
         )
         self._init_db()
 
@@ -31,6 +32,20 @@ class Cache:
                 """
             )
 
+    def get_with_expiry(self, key: str) -> tuple[bytes | None, bool]:
+        """Return ``(data, expired)`` without deleting expired rows.
+
+        Lets callers serve stale data when a refresh fails (e.g. a price source is down).
+        """
+        cursor = self._conn.cursor()
+        cursor.execute("SELECT data, expires_at FROM cache WHERE key = ?", (key,))
+        row = cursor.fetchone()
+        self._conn.commit()
+        if row is None:
+            return None, False
+        data, expires_at = row
+        return data, expires_at is not None and expires_at <= time.time()
+
     def get(self, key: str) -> bytes | None:
         """Retrieve cached bytes by key if unexpired.
 
@@ -41,6 +56,9 @@ class Cache:
         cursor = self._conn.cursor()
         cursor.execute("SELECT data, expires_at FROM cache WHERE key = ?", (key,))
         row = cursor.fetchone()
+        # With autocommit=False the SELECT opens a transaction; end it so this
+        # connection does not keep holding a lock that blocks other writers.
+        self._conn.commit()
         if row is None:
             return None
 

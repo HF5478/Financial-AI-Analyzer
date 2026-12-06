@@ -5,11 +5,15 @@ Per Section 5.3 and Task 9 of Financial AI Analyzer Design Document.
 
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from fin_analyzer.api.routes_companies import get_coverage_list
 from fin_analyzer.api.schemas import (
     ExcerptResponse,
+    FullReportRequest,
+    FullReportResponse,
     GenerateReportRequest,
     JudgeVerdictResponse,
     MentionResponse,
@@ -17,6 +21,7 @@ from fin_analyzer.api.schemas import (
     SectionReportResponse,
 )
 from fin_analyzer.config import Settings, get_settings
+from fin_analyzer.insight.full_report import generate_full_report
 from fin_analyzer.insight.llm import BackendUnavailable
 from fin_analyzer.insight.sections import SECTIONS, SECTIONS_BY_ID
 from fin_analyzer.insight.writer import generate_section
@@ -39,6 +44,49 @@ def get_report_sections() -> list[SectionItemResponse]:
         SectionItemResponse(id=s.id, title=s.title, available=True)
         for s in SECTIONS
     ]
+
+
+@router.post(
+    "/companies/{ticker}/report",
+    response_model=FullReportResponse,
+)
+def generate_company_full_report(
+    ticker: str,
+    body: FullReportRequest,
+    settings: Settings = Depends(get_settings),
+) -> FullReportResponse:
+    """Generate one consolidated, verified report covering every section topic in a single LLM call.
+
+    Cached per company, fiscal year and model for 7 days; pass refresh=true to regenerate.
+    fy defaults to the latest completed fiscal year (current year minus one).
+    """
+    coverage_list = get_coverage_list()
+    matches = [c for c in coverage_list if c.ticker.upper() == ticker.strip().upper()]
+    if not matches:
+        raise HTTPException(status_code=404, detail=f"Company '{ticker}' not found")
+    company = matches[0]
+
+    fy = body.fy if body.fy is not None else date.today().year - 1
+    cfg = _resolve_settings(settings)
+    try:
+        payload = generate_full_report(
+            ticker=company.ticker,
+            fy=fy,
+            backend=body.backend,
+            judge=body.judge,
+            refresh=body.refresh,
+            company=company,
+            settings=cfg,
+        )
+    except BackendUnavailable as err:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Backend '{err.backend}' unavailable: {err}",
+        ) from err
+    except KeyError as err:
+        raise HTTPException(status_code=404, detail=str(err)) from err
+
+    return FullReportResponse(**payload)
 
 
 @router.post(

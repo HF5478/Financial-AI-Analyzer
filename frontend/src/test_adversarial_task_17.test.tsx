@@ -2,12 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { ReportView } from './components/ReportView';
 import * as api from './api';
-import type {
-  Excerpt,
-  SectionItemResponse,
-} from './api';
+import type { Excerpt, FullReportResponse, FullReportSectionStat, FullReportTotals } from './api';
 
-describe('Adversarial Test Suite: Task 17 Cited 10-K Excerpts & RAG Drawer Frontend Quality', () => {
+describe('Adversarial Test Suite: Task 17 Cited 10-K Excerpts & Citations Frontend Quality', () => {
   const originalFetch = globalThis.fetch;
 
   afterEach(() => {
@@ -16,205 +13,115 @@ describe('Adversarial Test Suite: Task 17 Cited 10-K Excerpts & RAG Drawer Front
     vi.restoreAllMocks();
   });
 
-  const mockSections: SectionItemResponse[] = [
-    { id: 'risks', title: 'Qualitative Risk Factors', available: true },
-    { id: 'profitability', title: 'Profitability & Margins', available: true },
+  const emptyTotals: FullReportTotals = {
+    numbers_cited: 0,
+    verified: 0,
+    unverified: 0,
+    unverified_mentions: [],
+    verified_pct: null,
+    unsupported_rate: null,
+    word_count: 0,
+    sections_expected: 10,
+    sections_found: 0,
+    missing_sections: [],
+    judged: false,
+    verdict_counts: null,
+  };
+
+  function makeReport(overrides: Partial<FullReportResponse> = {}): FullReportResponse {
+    return {
+      ticker: 'AAPL',
+      fy: 2024,
+      markdown: '',
+      sections: [],
+      totals: emptyTotals,
+      model: 'local-4b',
+      latency_ms: 500,
+      generated_at: '2026-12-06T10:00:00+00:00',
+      cached: false,
+      mentions: [],
+      excerpts: null,
+      verdicts: null,
+      ...overrides,
+    };
+  }
+
+  const generateButton = () => screen.getByRole('button', { name: /Generate full report/i });
+
+  async function generate(report: FullReportResponse, props: { ticker?: string; judge?: boolean } = {}) {
+    vi.spyOn(api, 'generateFullReport').mockResolvedValue(report);
+    render(<ReportView ticker={props.ticker ?? 'AAPL'} fy={2024} backend="local" judge={props.judge ?? false} />);
+    fireEvent.click(generateButton());
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Regenerate/i })).toBeInTheDocument();
+    });
+  }
+
+  const riskMarkdown = `## Qualitative Risk Factors
+Qualitative risk disclosures indicate significant supply chain vulnerabilities [E1] alongside currency volatility [E2].`;
+
+  const riskExcerpts: Excerpt[] = [
+    {
+      id: 'E1',
+      item: '1A',
+      text: 'We face concentrated operational dependencies on single-source semiconductor foundries in East Asia.',
+    },
+    {
+      id: 'E2',
+      item: '7',
+      text: 'Foreign exchange rate fluctuations reduced consolidated net sales by approximately 2.3% during FY2024.',
+    },
   ];
 
   // =========================================================================
-  // 1. Citation Rendering & Visual Elements
+  // 1. Citation Rendering & Provenance
   // =========================================================================
   describe('Citation Rendering & Visual Indicators', () => {
-    it('renders citation badges [E1], [E2] and excerpt count in section header', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
+    it('renders the citations list with [E1]/[E2] ids and the excerpt quotes', async () => {
+      await generate(makeReport({ markdown: riskMarkdown, excerpts: riskExcerpts }));
 
-      const mockExcerpts: Excerpt[] = [
-        {
-          id: 'E1',
-          item: '1A',
-          text: 'We face concentrated operational dependencies on single-source semiconductor foundries in East Asia.',
-        },
-        {
-          id: 'E2',
-          item: '7',
-          text: 'Foreign exchange rate fluctuations reduced consolidated net sales by approximately 2.3% during FY2024.',
-        },
-      ];
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Qualitative risk disclosures indicate significant supply chain vulnerabilities [E1] alongside currency volatility [E2].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'spark-x2.5-4b',
-        latency_s: 0.65,
-        judged: false,
-        excerpts: mockExcerpts,
-      });
-
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
-      );
-
-      // Verify section title
-      await waitFor(() => {
-        expect(screen.getByText('Qualitative Risk Factors')).toBeInTheDocument();
-      });
-
-      // Verify cited excerpts count badge
-      const countBadge = await screen.findByTestId('cited-excerpts-badge');
-      expect(countBadge).toBeInTheDocument();
-      expect(countBadge.textContent).toContain('2 Excerpts');
-
-      // Verify citation pills in toggle header
-      expect(screen.getByTestId('cited-pill-E1')).toHaveTextContent('[E1]');
-      expect(screen.getByTestId('cited-pill-E2')).toHaveTextContent('[E2]');
-
-      // Verify excerpt section header
-      expect(
-        screen.getByText(/10-K Qualitative Excerpts \(2\)/i)
-      ).toBeInTheDocument();
-    });
-
-    it('renders singular "1 Excerpt" badge when exactly one excerpt is present', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Single risk factor cited regarding cybersecurity [E1].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.32,
-        judged: false,
-        excerpts: [
-          {
-            id: 'E1',
-            item: '1A',
-            text: 'Cybersecurity breaches could compromise customer proprietary information.',
-          },
-        ],
-      });
-
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
-      );
-
-      const countBadge = await screen.findByTestId('cited-excerpts-badge');
-      expect(countBadge.textContent).toContain('1 Excerpt');
-      expect(countBadge.textContent).not.toContain('1 Excerpts');
+      expect(screen.getByRole('heading', { name: 'Citations' })).toBeInTheDocument();
+      expect(screen.getByText('E1')).toBeInTheDocument();
+      expect(screen.getByText('E2')).toBeInTheDocument();
+      expect(screen.getByText(riskExcerpts[0].text)).toBeInTheDocument();
+      expect(screen.getByText(riskExcerpts[1].text)).toBeInTheDocument();
+      expect(screen.getByText(/Qualitative risk disclosures indicate/)).toBeInTheDocument();
     });
 
     it('displays correct item provenance labels for Item 1A and Item 7', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Risk analysis with provenance metadata [E1] [E2].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.4,
-        judged: false,
-        excerpts: [
-          { id: 'E1', item: '1A', text: 'Risk factor quote.' },
-          { id: 'E2', item: '7', text: 'MD&A quote.' },
-        ],
-      });
-
-      render(
-        <ReportView ticker="MSFT" fy={2024} backend="local" judge={false} />
+      await generate(
+        makeReport({
+          markdown: '## Qualitative Risk Factors\nRisk analysis with provenance metadata [E1] [E2].',
+          excerpts: [
+            { id: 'E1', item: '1A', text: 'Risk factor quote.' },
+            { id: 'E2', item: '7', text: 'MD&A quote.' },
+          ],
+        }),
+        { ticker: 'MSFT' }
       );
 
-      await waitFor(() => {
-        expect(
-          screen.getByText('Item 1A (Risk Factors)')
-        ).toBeInTheDocument();
-        expect(
-          screen.getByText("Item 7 (Management's Discussion & Analysis)")
-        ).toBeInTheDocument();
-      });
+      expect(screen.getByText('Item 1A (Risk Factors)')).toBeInTheDocument();
+      expect(screen.getByText('Item 7 (MD&A)')).toBeInTheDocument();
     });
   });
 
   // =========================================================================
-  // 2. Expand / Collapse Drawer Interaction
+  // 2. Citation Visibility
   // =========================================================================
-  describe('Expand / Collapse Drawer Interaction', () => {
-    it('is expanded by default and displays full excerpt quote text', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
-      const quoteText =
-        'Port congestion and maritime container rates increased distribution costs.';
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Supply chain friction [E1].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.5,
-        judged: false,
-        excerpts: [{ id: 'E1', item: '1A', text: quoteText }],
-      });
-
-      render(
-        <ReportView ticker="WMT" fy={2024} backend="local" judge={false} />
+  describe('Citation Visibility', () => {
+    it('shows the full quote text in the citations list without any toggle', async () => {
+      const quoteText = 'Port congestion and maritime container rates increased distribution costs.';
+      await generate(
+        makeReport({
+          markdown: '## Qualitative Risk Factors\nSupply chain friction [E1].',
+          excerpts: [{ id: 'E1', item: '1A', text: quoteText }],
+        }),
+        { ticker: 'WMT' }
       );
 
-      // Verify drawer is visible
-      const drawer = await screen.findByTestId('excerpts-drawer-risks');
-      expect(drawer).toBeInTheDocument();
-
-      // Verify quote text is rendered
-      expect(screen.getByText(`"${quoteText}"`)).toBeInTheDocument();
-      expect(screen.getByTestId('excerpt-id-E1')).toHaveTextContent('[E1]');
-    });
-
-    it('collapses drawer when toggle button is clicked and re-expands on subsequent click', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
-      const quoteText = 'High inflation reduced discretionary retail spending.';
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Consumer demand contraction [E1].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.5,
-        judged: false,
-        excerpts: [{ id: 'E1', item: '1A', text: quoteText }],
-      });
-
-      render(
-        <ReportView ticker="TGT" fy={2024} backend="local" judge={false} />
-      );
-
-      // 1. Initial state: drawer is expanded
-      await waitFor(() => {
-        expect(screen.getByTestId('excerpts-drawer-risks')).toBeInTheDocument();
-      });
-
-      const toggleBtn = screen.getByTestId('toggle-excerpts-risks');
-      expect(toggleBtn).toBeInTheDocument();
-
-      // 2. Click toggle button -> drawer collapses
-      fireEvent.click(toggleBtn);
-      expect(
-        screen.queryByTestId('excerpts-drawer-risks')
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText(`"${quoteText}"`)).not.toBeInTheDocument();
-
-      // 3. Click toggle button again -> drawer re-expands
-      fireEvent.click(toggleBtn);
-      expect(screen.getByTestId('excerpts-drawer-risks')).toBeInTheDocument();
-      expect(screen.getByText(`"${quoteText}"`)).toBeInTheDocument();
+      expect(screen.getByText(quoteText)).toBeInTheDocument();
+      expect(screen.getByText('E1')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /excerpt/i })).toBeNull();
     });
   });
 
@@ -222,159 +129,67 @@ describe('Adversarial Test Suite: Task 17 Cited 10-K Excerpts & RAG Drawer Front
   // 3. Handling Reports with 0 Excerpts
   // =========================================================================
   describe('Zero Excerpts Handling & Graceful Degradation', () => {
-    it('handles report with excerpts: [] without rendering drawer or badge', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[1]]);
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'profitability',
-        text: 'In FY2024, gross margin was 46.2%, expanding 210 basis points.',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.35,
-        judged: false,
-        excerpts: [],
-      });
-
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
+    it('handles report with excerpts: [] without rendering a citations block', async () => {
+      await generate(
+        makeReport({
+          markdown: '## Profitability & Margins\nIn FY2024, gross margin was 46.2%, expanding 210 basis points.',
+          sections: [{ id: 'profitability', title: 'Profitability & Margins', numbers_cited: 1, verified: 1, unverified: [] }],
+          excerpts: [],
+        }),
+        { ticker: 'AAPL' }
       );
 
-      await waitFor(() => {
-        expect(screen.getByText('Profitability & Margins')).toBeInTheDocument();
-      });
-
-      // No excerpt badge or section rendered
-      expect(
-        screen.queryByTestId('cited-excerpts-badge')
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByTestId('excerpts-section-profitability')
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByText(/10-K Qualitative Excerpts/i)
-      ).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Profitability & Margins' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Citations' })).toBeNull();
     });
 
-    it('handles report with excerpts: null or undefined cleanly', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[1]]);
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'profitability',
-        text: 'Standard numerical analysis without qualitative citations.',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.28,
-        judged: false,
-        excerpts: null,
-      });
-
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
+    it('handles report with excerpts: null cleanly', async () => {
+      await generate(
+        makeReport({
+          markdown: '## Profitability & Margins\nStandard numerical analysis without qualitative citations.',
+          excerpts: null,
+        })
       );
 
-      await waitFor(() => {
-        expect(screen.getByText('Profitability & Margins')).toBeInTheDocument();
-      });
-
-      expect(
-        screen.queryByTestId('cited-excerpts-badge')
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByTestId('excerpts-section-profitability')
-      ).not.toBeInTheDocument();
+      expect(screen.getByText('Standard numerical analysis without qualitative citations.')).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Citations' })).toBeNull();
     });
 
     it('handles citation marker in report text when excerpts array is empty without crash', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Report text mentions orphan citation [E999] but excerpts array is empty.',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.4,
-        judged: false,
-        excerpts: [],
-      });
-
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
+      await generate(
+        makeReport({
+          markdown: '## Qualitative Risk Factors\nReport text mentions orphan citation [E999] but excerpts array is empty.',
+          excerpts: [],
+        })
       );
 
-      // Verified report text renders cleanly without uncaught React render error
-      await waitFor(() => {
-        expect(
-          screen.getByText(/orphan citation \[E999\]/i)
-        ).toBeInTheDocument();
-      });
-      expect(
-        screen.queryByTestId('excerpts-section-risks')
-      ).not.toBeInTheDocument();
+      expect(screen.getByText(/orphan citation \[E999\]/i)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Citations' })).toBeNull();
     });
   });
 
   // =========================================================================
-  // 4. Multi-Section Independence & Drawer Isolation
+  // 4. Multi-Topic Reports
   // =========================================================================
-  describe('Multi-Section Drawer Isolation', () => {
-    it('renders excerpts drawer only for sections that have excerpts', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue(mockSections);
-
-      vi.spyOn(api, 'generateSection').mockImplementation(
-        async (_ticker: string, sectionId: string) => {
-          if (sectionId === 'risks') {
-            return {
-              section_id: 'risks',
-              text: 'Qualitative risks [E1].',
-              mentions: [],
-              unsupported_rate: 0.0,
-              verdicts: null,
-              model: 'local-4b',
-              latency_s: 0.5,
-              judged: false,
-              excerpts: [
-                { id: 'E1', item: '1A', text: 'Risks disclosure quote.' },
-              ],
-            };
-          }
-          if (sectionId === 'profitability') {
-            return {
-              section_id: 'profitability',
-              text: 'Financial profitability analysis without excerpts.',
-              mentions: [],
-              unsupported_rate: 0.0,
-              verdicts: null,
-              model: 'local-4b',
-              latency_s: 0.3,
-              judged: false,
-              excerpts: null,
-            };
-          }
-          throw new Error('Unknown section');
-        }
+  describe('Multi-Topic Citation Handling', () => {
+    it('renders one citations block for the whole report, and topics without citations still render', async () => {
+      const sections: FullReportSectionStat[] = [
+        { id: 'risks', title: 'Qualitative Risk Factors', numbers_cited: 0, verified: 0, unverified: [] },
+        { id: 'profitability', title: 'Profitability & Margins', numbers_cited: 1, verified: 1, unverified: [] },
+      ];
+      await generate(
+        makeReport({
+          markdown:
+            '## Qualitative Risk Factors\nQualitative risks [E1].\n\n## Profitability & Margins\nFinancial profitability analysis without excerpts.',
+          sections,
+          excerpts: [{ id: 'E1', item: '1A', text: 'Risks disclosure quote.' }],
+        })
       );
 
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
-      );
-
-      // Section 1 (risks) has excerpt section
-      await waitFor(() => {
-        expect(
-          screen.getByTestId('excerpts-section-risks')
-        ).toBeInTheDocument();
-      });
-
-      // Section 2 (profitability) does NOT have excerpt section
-      expect(
-        screen.queryByTestId('excerpts-section-profitability')
-      ).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Qualitative Risk Factors' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Profitability & Margins' })).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { name: 'Citations' })).toHaveLength(1);
+      expect(screen.getAllByText('Risks disclosure quote.')).toHaveLength(1);
     });
   });
 
@@ -382,107 +197,70 @@ describe('Adversarial Test Suite: Task 17 Cited 10-K Excerpts & RAG Drawer Front
   // 5. Extreme Payloads, Security (XSS) & Pathological Inputs
   // =========================================================================
   describe('Security (XSS) & Pathological Input Defenses', () => {
-    it('escapes malicious XSS payloads in excerpt text and citation ID safely', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
+    it('escapes malicious XSS payloads in excerpt text and citation ids safely', async () => {
       const xssScript = '<script>window.__task17_xss = true;</script>';
       const xssImg = '<img src="invalid-url" onerror="window.__task17_xss = true;" />';
       const maliciousExcerptText = `Malicious injection: ${xssScript} ${xssImg} end of quote.`;
+      const malformedId = '<b>E1</b>';
 
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Report citing potentially untrusted text [E1].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.45,
-        judged: false,
-        excerpts: [
-          {
-            id: 'E1',
-            item: '1A',
-            text: maliciousExcerptText,
-          },
-        ],
-      });
+      const { container } = await (async () => {
+        vi.spyOn(api, 'generateFullReport').mockResolvedValue(
+          makeReport({
+            markdown: '## Qualitative Risk Factors\nReport citing potentially untrusted text [E1].',
+            excerpts: [
+              { id: 'E1', item: '1A', text: maliciousExcerptText },
+              { id: malformedId, item: '7', text: 'Second quote.' },
+            ],
+          })
+        );
+        const rendered = render(<ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />);
+        fireEvent.click(generateButton());
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: /Regenerate/i })).toBeInTheDocument();
+        });
+        return rendered;
+      })();
 
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('excerpts-drawer-risks')).toBeInTheDocument();
-      });
-
-      // Assert XSS payload was NOT executed
+      // The payload was not executed and no live elements were inserted.
       expect((window as any).__task17_xss).toBeUndefined();
+      expect(container.querySelector('img[src="invalid-url"]')).toBeNull();
+      expect(container.querySelector('script')).toBeNull();
 
-      // Assert malicious tags are rendered safely as string text content
-      const card = screen.getByTestId('excerpt-card-E1');
-      expect(card.textContent).toContain('<script>');
-      expect(card.textContent).toContain('<img');
+      // The malicious text is shown verbatim as text, and the id is shown as text too.
+      expect(screen.getByText(maliciousExcerptText)).toBeInTheDocument();
+      expect(screen.getByText(malformedId)).toBeInTheDocument();
+      expect(container.querySelector('b')).toBeNull();
     });
 
     it('renders custom non-standard item codes gracefully without crashing', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Citing unusual item sections [E1] [E2].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.4,
-        judged: false,
-        excerpts: [
-          { id: 'E1', item: '99', text: 'Item 99 unknown disclosure.' },
-          { id: 'E2', item: '', text: 'Item blank disclosure.' },
-        ],
-      });
-
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
+      await generate(
+        makeReport({
+          markdown: '## Qualitative Risk Factors\nCiting unusual item sections [E1] [E2].',
+          excerpts: [
+            { id: 'E1', item: '99', text: 'Item 99 unknown disclosure.' },
+            { id: 'E2', item: '', text: 'Item blank disclosure.' },
+          ],
+        })
       );
 
-      await waitFor(() => {
-        expect(screen.getByText('Item 99')).toBeInTheDocument();
-        expect(screen.getByText('Item')).toBeInTheDocument();
-      });
+      expect(screen.getByText('Item 99')).toBeInTheDocument();
+      expect(screen.getByText('Item')).toBeInTheDocument();
+      expect(screen.getByText('Item blank disclosure.')).toBeInTheDocument();
     });
 
-    it('renders extremely long excerpt text (2,000 words) without layout failure', async () => {
-      vi.spyOn(api, 'getSections').mockResolvedValue([mockSections[0]]);
-
+    it('renders extremely long excerpt text without layout failure', async () => {
       const longExcerptText = Array(200)
         .fill('Long qualitative filing text paragraph explaining geopolitical exposure.')
         .join(' ');
 
-      vi.spyOn(api, 'generateSection').mockResolvedValue({
-        section_id: 'risks',
-        text: 'Analysis citing extensive 10-K excerpt [E1].',
-        mentions: [],
-        unsupported_rate: 0.0,
-        verdicts: null,
-        model: 'local-4b',
-        latency_s: 0.7,
-        judged: false,
-        excerpts: [{ id: 'E1', item: '1A', text: longExcerptText }],
-      });
-
-      render(
-        <ReportView ticker="AAPL" fy={2024} backend="local" judge={false} />
+      await generate(
+        makeReport({
+          markdown: '## Qualitative Risk Factors\nAnalysis citing extensive 10-K excerpt [E1].',
+          excerpts: [{ id: 'E1', item: '1A', text: longExcerptText }],
+        })
       );
 
-      await waitFor(() => {
-        expect(screen.getByTestId('excerpt-card-E1')).toBeInTheDocument();
-      });
-
-      const card = screen.getByTestId('excerpt-card-E1');
-      expect(card.textContent).toContain(
-        'Long qualitative filing text paragraph'
-      );
+      expect(screen.getByText(longExcerptText)).toBeInTheDocument();
     });
   });
 });

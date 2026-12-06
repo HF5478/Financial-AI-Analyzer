@@ -710,6 +710,47 @@ def build_ledger(
                 )
             )
 
+    def _add_chs(sub_k: str, result: Any, cat_tags: tuple[str, ...]) -> None:
+        """Campbell-Hilscher-Szilagyi failure probability, stored in percent with 4 decimals.
+
+        The guard compares the mention's value (e.g. "0.0123%") with the entry value within
+        the mention's own decimals, so the probability is kept in percent unrounded.
+        Percentile ranks (when a coverage table exists) are added as separate pct entries.
+        """
+        prob_pct = float(result.value) * 100.0
+        add_entry(
+            LedgerEntry(
+                id=f"{sub_k}.FY{fy}",
+                label="CHS 12-month failure probability",
+                value=prob_pct,
+                unit="pct",
+                period=f"FY{fy}",
+                display=f"{prob_pct:.4f}%",
+                source=f"extra:scores.{sub_k}",
+                tags=cat_tags,
+            )
+        )
+        comps = getattr(result, "components", {}) or {}
+        for comp_key, comp_label in (
+            ("percentile_all", "CHS percentile vs coverage"),
+            ("percentile_peers", "CHS percentile vs peers"),
+        ):
+            pv = comps.get(comp_key)
+            if pv is None:
+                continue
+            add_entry(
+                LedgerEntry(
+                    id=f"{sub_k}_{comp_key}.FY{fy}",
+                    label=comp_label,
+                    value=float(pv),
+                    unit="pct",
+                    period=f"FY{fy}",
+                    display=format_value(float(pv), "pct"),
+                    source=f"extra:scores.{sub_k}.{comp_key}",
+                    tags=cat_tags,
+                )
+            )
+
     def _add_tone(t_obj: Any) -> None:
         net_tone = getattr(t_obj, "net_tone", None)
         if net_tone is None and isinstance(t_obj, dict):
@@ -867,7 +908,9 @@ def build_ledger(
                                         )
                                     )
                             elif hasattr(sub_v, "value") and not isinstance(sub_v, (int, float)):
-                                if getattr(sub_v, "value", None) is not None:
+                                if getattr(sub_v, "value", None) is not None and "chs" in sub_k:
+                                    _add_chs(sub_k, sub_v, tuple(cat_tags))
+                                elif getattr(sub_v, "value", None) is not None:
                                     e_id = sub_k if f"FY{fy}" in sub_k else f"{sub_k}.FY{fy}"
                                     e_val = float(sub_v.value)
                                     if any(t in sub_k for t in ("altman", "z_score", "m_score", "score", "beneish")):
@@ -882,6 +925,8 @@ def build_ledger(
                                         e_label = "Piotroski F-Score"
                                     elif "beneish" in sub_k:
                                         e_label = "Beneish M-Score"
+                                    elif "dechow" in sub_k:
+                                        e_label = "Dechow F-Score"
                                     else:
                                         e_label = sub_k.replace("_", " ").capitalize()
                                     e_tags = tuple(cat_tags)

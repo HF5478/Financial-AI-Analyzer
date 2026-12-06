@@ -1,15 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { CompanyResponse, getHealth, HealthResponse } from './api';
 import Search from './pages/Search';
+import { Button } from './components/ui/Button';
 import Company from './pages/Company';
 import Compare from './pages/Compare';
-import { TrendingUp, Search as SearchIcon, Server, CheckCircle2, Columns2 } from 'lucide-react';
+import AIAnalyst from './pages/AIAnalyst';
+import { TrendingUp, Search as SearchIcon, Server, Columns2, Sparkles, LayoutDashboard, Moon, Sun } from 'lucide-react';
+import { applyTheme, useThemeMode } from './lib/theme';
+
+export type AppPage = 'dashboard' | 'analyst';
 
 export const App: React.FC = () => {
   const [selectedCompany, setSelectedCompany] = useState<CompanyResponse | null>(null);
   const [compareMode, setCompareMode] = useState(false);
   const [compareSeed, setCompareSeed] = useState<CompanyResponse | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [page, setPage] = useState<AppPage>('dashboard');
+  const theme = useThemeMode();
+  const toggleTheme = () => applyTheme(theme === 'dark' ? 'light' : 'dark');
 
   useEffect(() => {
     getHealth()
@@ -21,98 +29,138 @@ export const App: React.FC = () => {
   }, []);
 
   const handleSelectCompany = (company: CompanyResponse) => {
+    setPage('dashboard');
     setSelectedCompany(company);
     setCompareMode(false);
   };
 
   const handleBackToSearch = () => {
+    setPage('dashboard');
     setSelectedCompany(null);
     setCompareMode(false);
   };
 
   const handleOpenCompare = (seed: CompanyResponse | null = null) => {
+    setPage('dashboard');
     setCompareSeed(seed);
     setSelectedCompany(null);
     setCompareMode(true);
   };
 
+  const pageTabClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-offset-2 ${
+      active
+        ? 'bg-surface text-zinc-900 shadow-card ring-1 ring-zinc-200'
+        : 'text-zinc-500 hover:text-zinc-900'
+    }`;
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+    <div className="flex min-h-screen flex-col bg-zinc-50 font-sans text-zinc-900">
       {/* Global Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-surface/90 backdrop-blur supports-[backdrop-filter]:bg-surface/75">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={handleBackToSearch}
-              className="flex items-center gap-2.5 text-left group focus:outline-none"
+              className="group flex min-w-0 items-center gap-2.5 text-left focus:outline-none"
             >
-              <div className="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm group-hover:bg-indigo-700 transition-colors">
-                <TrendingUp className="w-5 h-5" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-card ring-1 ring-inset ring-white/10 transition-colors group-hover:bg-indigo-500">
+                <TrendingUp className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
-                <span className="font-extrabold text-base text-gray-900 group-hover:text-indigo-600 transition-colors tracking-tight">
+              <div className="min-w-0">
+                <span className="block truncate text-sm font-semibold tracking-tight text-zinc-900 transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400 sm:text-base">
                   Financial AI Analyzer
                 </span>
-                <span className="hidden sm:inline-block ml-2 text-xs font-medium text-gray-400">
+                <span className="hidden text-xs text-zinc-500 sm:block">
                   v0.2.0 · 405 S&amp;P 500 companies
                 </span>
               </div>
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => handleOpenCompare(selectedCompany)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                compareMode
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              <Columns2 className="w-3.5 h-3.5" />
-              <span>Compare</span>
-            </button>
-
-            {(selectedCompany || compareMode) && (
+          <div className="flex items-center gap-2 sm:gap-3">
+            <nav aria-label="Main view" className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1">
               <button
                 type="button"
-                onClick={handleBackToSearch}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+                aria-pressed={page === 'dashboard'}
+                onClick={() => setPage('dashboard')}
+                className={pageTabClass(page === 'dashboard')}
               >
-                <SearchIcon className="w-3.5 h-3.5" />
-                <span>Search</span>
+                <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Dashboard</span>
               </button>
+              <button
+                type="button"
+                aria-pressed={page === 'analyst'}
+                onClick={() => setPage('analyst')}
+                className={pageTabClass(page === 'analyst')}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>AI Analyst</span>
+              </button>
+            </nav>
+
+            {page === 'dashboard' && (
+              <Button
+                variant={compareMode ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => handleOpenCompare(selectedCompany)}
+              >
+                <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Compare</span>
+              </Button>
+            )}
+
+            {page === 'dashboard' && (selectedCompany || compareMode) && (
+              <Button size="sm" onClick={handleBackToSearch} className="hidden sm:inline-flex">
+                <SearchIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Search</span>
+              </Button>
             )}
 
             {/* Backend Health Badge */}
             {health ? (
               <div
-                className="hidden sm:flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200"
+                className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30 md:flex"
                 title={`SEC: ${health.sec_reachable ? 'OK' : 'FAIL'} | LM Studio: ${
                   health.lmstudio_reachable ? 'OK' : 'OFFLINE'
                 } | OpenRouter: ${health.openrouter_configured ? 'OK' : 'NOT SET'}`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="relative flex h-2 w-2" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
                 <span>Backend Online</span>
               </div>
             ) : (
               <div
-                className="hidden sm:flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200"
+                className="hidden items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200 md:flex"
                 title="Connecting to API backend..."
               >
-                <Server className="w-3.5 h-3.5 text-gray-400" />
+                <Server className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
                 <span>API Standby</span>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors duration-150 hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            </button>
           </div>
         </div>
       </header>
 
       {/* Main Content Area */}
       <main className="flex-1">
-        {compareMode ? (
+        {page === 'analyst' ? (
+          <AIAnalyst />
+        ) : compareMode ? (
           <Compare
             key={compareSeed?.ticker ?? 'empty'}
             initialA={compareSeed}
@@ -131,12 +179,12 @@ export const App: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 py-6 mt-12 text-center text-xs text-gray-500">
+      <footer className="mt-12 border-t border-zinc-200 bg-surface py-6 text-center text-xs text-zinc-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>
             Financial AI Analyzer · Grounded & Verified LLM Financial Analysis with Deterministic Ratios
           </p>
-          <p className="text-gray-400">
+          <p className="text-zinc-500">
             SEC EDGAR Form 10-K Data · S&P 500 CoverageList
           </p>
         </div>

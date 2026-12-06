@@ -62,38 +62,30 @@ export const Search: React.FC<SearchProps> = ({ onSelectCompany, className = '' 
   };
 
   return (
-    <div className={`max-w-3xl mx-auto px-4 py-12 ${className}`}>
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight sm:text-4xl">
-          Financial AI Analyzer
-        </h1>
-        <p className="mt-3 text-base text-gray-600 sm:text-lg">
-          Deterministic financial ratios, multi-year XBRL analysis, and verified AI insights.
-        </p>
-      </div>
-
+    <div className={`mx-auto w-full max-w-3xl px-4 pb-16 pt-16 sm:pt-28 ${className}`}>
       <div className="relative">
-        <div className="relative flex items-center shadow-sm rounded-xl overflow-hidden border-2 border-indigo-200 focus-within:border-indigo-600 focus-within:ring-2 focus-within:ring-indigo-100 bg-white">
-          <div className="pl-4 text-gray-400">
+        {/* Explicit (non-token) colours so the bar always stands out from the page in both themes. */}
+        <div className="group relative flex items-center overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-pop ring-1 ring-black/5 transition-all duration-150 focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/20 dark:border-[#52525b] dark:bg-[#27272a] dark:ring-white/10 dark:focus-within:border-indigo-400">
+          <div className="pl-4 text-zinc-500">
             {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+              <Loader2 className="h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
             ) : (
-              <SearchIcon className="w-5 h-5" />
+              <SearchIcon className="h-5 w-5" aria-hidden="true" />
             )}
           </div>
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by ticker symbol or company name (e.g. AAPL, Microsoft)..."
-            className="w-full py-4 pl-3 pr-4 text-gray-900 placeholder-gray-400 focus:outline-none text-base"
+            placeholder="Search by ticker or company name, e.g. AAPL or Microsoft"
+            className="w-full bg-transparent py-5 pl-3 pr-4 text-lg text-zinc-900 placeholder-zinc-500 focus:outline-none dark:text-white dark:placeholder-[#a1a1aa]"
             autoFocus
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="mr-3 px-2 py-1 text-xs text-gray-400 hover:text-gray-600"
+              className="mr-3 rounded-md px-2 py-1 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
             >
               Clear
             </button>
@@ -102,28 +94,28 @@ export const Search: React.FC<SearchProps> = ({ onSelectCompany, className = '' 
 
         {/* Results List */}
         {results.length > 0 && (
-          <div className="mt-2 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden divide-y divide-gray-100">
+          <div className="mt-2 divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-pop">
             {results.map((c) => (
               <button
                 key={c.ticker}
                 type="button"
                 onClick={() => handleSelect(c)}
-                className="w-full text-left px-5 py-3.5 flex items-center justify-between hover:bg-indigo-50/60 transition-colors group"
+                className="group flex w-full items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-zinc-50 sm:px-5"
               >
-                <div className="flex items-center gap-3">
-                  <span className="font-mono font-bold text-sm bg-indigo-100 text-indigo-900 px-2.5 py-1 rounded">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="num rounded-md bg-indigo-50 px-2 py-1 font-mono text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30">
                     {c.ticker}
                   </span>
-                  <div>
-                    <div className="font-medium text-gray-900 group-hover:text-indigo-900">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-zinc-900 group-hover:text-indigo-700 dark:group-hover:text-indigo-300">
                       {c.name}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="truncate text-xs text-zinc-500">
                       SIC {c.sic} · {c.sic_description} · CIK {c.cik}
                     </div>
                   </div>
                 </div>
-                <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-indigo-600 transition-transform group-hover:translate-x-0.5" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -131,9 +123,9 @@ export const Search: React.FC<SearchProps> = ({ onSelectCompany, className = '' 
 
         {/* No Results state */}
         {hasSearched && results.length === 0 && !loading && (
-          <div className="mt-4 p-8 bg-white rounded-xl border border-gray-200 text-center">
-            <p className="text-gray-600 font-medium">No tracked companies matched "{query}".</p>
-            <p className="text-xs text-gray-400 mt-1">
+          <div className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-surface p-8 text-center">
+            <p className="font-medium text-zinc-800">No tracked companies matched "{query}".</p>
+            <p className="mt-1 text-xs text-zinc-500">
               CoverageList covers non-financial S&P 500 companies (excluding SIC 6000–6799).
             </p>
           </div>
@@ -141,7 +133,7 @@ export const Search: React.FC<SearchProps> = ({ onSelectCompany, className = '' 
 
         {/* Error state */}
         {error && (
-          <div className="mt-4 p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm">
+          <div role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
             {error}
           </div>
         )}
@@ -149,35 +141,35 @@ export const Search: React.FC<SearchProps> = ({ onSelectCompany, className = '' 
 
       {/* Sample Companies Quick Selection */}
       {!query && (
-        <div className="mt-10">
-          <div className="flex items-center gap-2 mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            <Building2 className="w-4 h-4" />
-            <span>Popular S&P 500 Companies</span>
+        <section className="mt-12" aria-labelledby="popular-heading">
+          <div id="popular-heading" className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            <Building2 className="h-4 w-4" aria-hidden="true" />
+            <span>Popular S&amp;P 500 companies</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {SAMPLE_COMPANIES.map((c) => (
               <button
                 key={c.ticker}
                 type="button"
                 onClick={() => handleSelect(c)}
-                className="p-4 bg-white border border-gray-200 rounded-xl hover:border-indigo-300 hover:shadow-sm text-left transition-all flex items-center justify-between"
+                className="group flex items-center justify-between rounded-xl border border-zinc-200 bg-surface p-4 text-left shadow-card transition-all duration-150 hover:-translate-y-px hover:border-indigo-300 hover:shadow-pop dark:hover:border-indigo-500/50"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-sm bg-gray-100 text-gray-800 px-2 py-0.5 rounded">
+                    <span className="num rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-xs font-semibold text-zinc-800">
                       {c.ticker}
                     </span>
-                    <span className="font-medium text-gray-900 text-sm">{c.name}</span>
+                    <span className="truncate text-sm font-medium text-zinc-900">{c.name}</span>
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
+                  <div className="mt-1 truncate text-xs text-zinc-500">
                     SIC {c.sic} · {c.sic_description}
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-gray-400" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-400" aria-hidden="true" />
               </button>
             ))}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -1,27 +1,27 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FileText,
-  RefreshCw,
   AlertCircle,
-  AlertTriangle,
-  CheckCircle,
-  HelpCircle,
-  ShieldCheck,
-  Cpu,
+  Check,
   Clock,
+  Copy,
+  Cpu,
+  Download,
+  FileText,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
   Sparkles,
-  BookOpen,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 import {
-  getSections,
-  generateSection,
-  SectionItemResponse,
-  SectionReportResponse,
+  generateFullReport,
+  FullReportResponse,
+  FullReportSectionStat,
+  MentionResponse,
 } from '../api';
 import { BackendType } from './BackendSelector';
+import { Button, Card } from './ui';
 import VerifiedText from './VerifiedText';
+import Disclaimer from './Disclaimer';
 
 export interface ReportViewProps {
   ticker: string;
@@ -31,575 +31,557 @@ export interface ReportViewProps {
   className?: string;
 }
 
-export const ReportView: React.FC<ReportViewProps> = ({
-  ticker,
-  fy,
-  backend,
-  judge,
-  className = '',
-}) => {
-  const [sections, setSections] = useState<SectionItemResponse[]>([]);
-  const [sectionsLoading, setSectionsLoading] = useState<boolean>(true);
-  const [sectionsError, setSectionsError] = useState<string | null>(null);
+/** Progress copy shown while the single LLM call runs; time-based, purely cosmetic. */
+const PROGRESS_STAGES: { afterSeconds: number; text: string }[] = [
+  { afterSeconds: 0, text: 'Collecting ledger facts and 10-K excerpts…' },
+  { afterSeconds: 8, text: 'Writing all ten topics in a single pass…' },
+  { afterSeconds: 40, text: 'Still writing. Full reports take longer than a single section…' },
+  { afterSeconds: 90, text: 'Almost there. Verifying every figure against the ledger…' },
+];
 
-  const [sectionReports, setSectionReports] = useState<
-    Record<string, SectionReportResponse>
-  >({});
-  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({});
-  const [sectionLoading, setSectionLoading] = useState<Record<string, boolean>>({});
+const VERDICT_STYLES: Record<string, string> = {
+  supported: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-900',
+  contradicted: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:ring-rose-900',
+  not_verifiable: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-900',
+};
 
-  const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [currentGeneratingIndex, setCurrentGeneratingIndex] = useState<number>(0);
-  const [expandedExcerpts, setExpandedExcerpts] = useState<Record<string, boolean>>({});
+const VERDICT_LABELS: Record<string, string> = {
+  supported: 'Supported',
+  contradicted: 'Contradicted',
+  not_verifiable: 'Not verifiable',
+};
 
-  const toggleExcerpts = (sectionId: string) => {
-    setExpandedExcerpts((prev) => ({
-      ...prev,
-      [sectionId]: prev[sectionId] === false ? true : false,
-    }));
-  };
+const ITEM_LABELS: Record<string, string> = {
+  '1A': 'Item 1A (Risk Factors)',
+  '7': "Item 7 (MD&A)",
+};
 
-  const activeRunRef = useRef<number>(0);
-  const sectionsCacheRef = useRef<SectionItemResponse[]>([]);
+interface SourceSpan {
+  text: string;
+  start: number;
+  end: number;
+}
 
-  // Sequential generation run
-  const runGeneration = async (
-    targetTicker: string,
-    targetFy: number,
-    targetBackend: BackendType,
-    targetJudge: boolean
-  ) => {
-    const currentRunId = ++activeRunRef.current;
-    setIsGenerating(true);
-    setSectionErrors({});
-    setSectionReports({});
-    setSectionLoading({});
+type Block =
+  | { kind: 'paragraph'; span: SourceSpan }
+  | { kind: 'list'; items: SourceSpan[] }
+  | { kind: 'h3'; span: SourceSpan };
 
-    let currentSections = sectionsCacheRef.current;
-    if (!currentSections || currentSections.length === 0) {
-      setSectionsLoading(true);
-      setSectionsError(null);
-      try {
-        currentSections = await getSections();
-        if (activeRunRef.current !== currentRunId) return;
-        sectionsCacheRef.current = currentSections;
-        setSections(currentSections);
-      } catch (err: any) {
-        if (activeRunRef.current !== currentRunId) return;
-        setSectionsError(err.message || 'Failed to fetch report sections');
-        setIsGenerating(false);
-        setSectionsLoading(false);
-        return;
-      } finally {
-        if (activeRunRef.current === currentRunId) {
-          setSectionsLoading(false);
-        }
-      }
+interface Group {
+  /** Level-2 heading title, or null for any content before the first heading. */
+  title: string | null;
+  /** Index among level-2 headings (matches the backend `sections` array), or -1 for preamble. */
+  index: number;
+  blocks: Block[];
+}
+
+/**
+ * Split the Markdown body into level-2 groups while keeping absolute character offsets,
+ * so backend mention spans (computed on the full markdown) can be sliced per block.
+ */
+export function parseReport(md: string): Group[] {
+  const groups: Group[] = [{ title: null, index: -1, blocks: [] }];
+  let paragraph: SourceSpan | null = null;
+  let list: SourceSpan[] | null = null;
+  let offset = 0;
+
+  const flush = () => {
+    if (paragraph) {
+      groups[groups.length - 1].blocks.push({ kind: 'paragraph', span: paragraph });
+      paragraph = null;
     }
-
-    if (!currentSections || currentSections.length === 0) {
-      setIsGenerating(false);
-      return;
-    }
-
-    for (let i = 0; i < currentSections.length; i++) {
-      if (activeRunRef.current !== currentRunId) return;
-      const sec = currentSections[i];
-      setCurrentGeneratingIndex(i + 1);
-      setSectionLoading((prev) => ({ ...prev, [sec.id]: true }));
-
-      try {
-        const report = await generateSection(targetTicker, sec.id, {
-          fy: targetFy,
-          backend: targetBackend,
-          judge: targetJudge,
-        });
-        if (activeRunRef.current !== currentRunId) return;
-        setSectionReports((prev) => ({ ...prev, [sec.id]: report }));
-      } catch (err: any) {
-        if (activeRunRef.current !== currentRunId) return;
-        setSectionErrors((prev) => ({
-          ...prev,
-          [sec.id]: err.message || `Failed to generate section ${sec.title}`,
-        }));
-      } finally {
-        if (activeRunRef.current === currentRunId) {
-          setSectionLoading((prev) => ({ ...prev, [sec.id]: false }));
-        }
-      }
-    }
-
-    if (activeRunRef.current === currentRunId) {
-      setIsGenerating(false);
+    if (list) {
+      groups[groups.length - 1].blocks.push({ kind: 'list', items: list });
+      list = null;
     }
   };
 
+  for (const raw of md.split('\n')) {
+    const lineStart = offset;
+    const lineEnd = offset + raw.length;
+    offset = lineEnd + 1;
+    const trimmed = raw.trim();
+
+    if (trimmed === '') {
+      flush();
+      continue;
+    }
+    if (raw.startsWith('## ')) {
+      flush();
+      const title = raw.slice(3).trim();
+      const index = groups.filter((g) => g.title !== null).length;
+      groups.push({ title, index, blocks: [] });
+      continue;
+    }
+    if (raw.startsWith('### ')) {
+      flush();
+      groups[groups.length - 1].blocks.push({
+        kind: 'h3',
+        span: { text: raw.slice(4).trim(), start: lineStart + 4, end: lineEnd },
+      });
+      continue;
+    }
+    const bullet = /^\s*[-*]\s+/.exec(raw);
+    if (bullet) {
+      if (paragraph) flush();
+      const itemStart = lineStart + bullet[0].length;
+      if (!list) list = [];
+      list.push({ text: raw.slice(bullet[0].length), start: itemStart, end: lineEnd });
+      continue;
+    }
+    if (list) flush();
+    if (!paragraph) {
+      paragraph = { text: '', start: lineStart, end: lineEnd };
+    }
+    paragraph.end = lineEnd;
+  }
+  flush();
+
+  return groups.filter((g) => g.title !== null || g.blocks.length > 0);
+}
+
+/** Mentions whose span lies fully inside [start, end), re-based to that slice. */
+function mentionsWithin(mentions: MentionResponse[], start: number, end: number): MentionResponse[] {
+  return mentions
+    .filter((m) => m.start >= start && m.end <= end)
+    .map((m) => ({ ...m, start: m.start - start, end: m.end - start }));
+}
+
+function verdictLabel(verdict: string): string {
+  return VERDICT_LABELS[verdict] ?? verdict;
+}
+
+function formatTimestamp(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+}
+
+const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: string }> = ({ label, value, hint }) => (
+  <div className="min-w-0">
+    <div className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">{label}</div>
+    <div className="mt-1 truncate text-sm font-semibold text-zinc-900" title={hint}>
+      {value}
+    </div>
+  </div>
+);
+
+const normTitle = (t: string): string =>
+  t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Match backend per-heading stats to a rendered heading by title, not position, so an
+ * extra or missing heading from the model can't shift badges onto the wrong section. */
+export const statForTitle = (
+  sections: FullReportSectionStat[],
+  title: string,
+): FullReportSectionStat | undefined => {
+  const key = normTitle(title);
+  return sections.find((s) => normTitle(s.title) === key);
+};
+
+const HeadingBadge: React.FC<{ stat?: FullReportSectionStat }> = ({ stat }) => {
+  if (!stat) return null;
+  if (stat.numbers_cited === 0) {
+    return (
+      <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-500">
+        No figures
+      </span>
+    );
+  }
+  const clean = stat.unverified.length === 0;
+  return (
+    <span
+      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
+        clean
+          ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-900'
+          : 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-900'
+      }`}
+    >
+      {stat.verified}/{stat.numbers_cited} figures verified
+    </span>
+  );
+};
+
+export const ReportView: React.FC<ReportViewProps> = ({ ticker, fy, backend, judge, className = '' }) => {
+  const [report, setReport] = useState<FullReportResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [elapsed, setElapsed] = useState<number>(0);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<boolean>(false);
+  const requestIdRef = useRef<number>(0);
+
+  // Reset when the company, year or settings change so a stale report is never shown.
   useEffect(() => {
-    runGeneration(ticker, fy, backend, judge);
-    return () => {
-      activeRunRef.current++;
-    };
+    requestIdRef.current += 1;
+    setReport(null);
+    setError(null);
+    setLoading(false);
   }, [ticker, fy, backend, judge]);
 
-  // Retry an individual failed section
-  const retrySection = async (sectionId: string) => {
-    setSectionLoading((prev) => ({ ...prev, [sectionId]: true }));
-    setSectionErrors((prev) => {
-      const next = { ...prev };
-      delete next[sectionId];
-      return next;
-    });
+  // Invalidate in-flight requests on unmount.
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, []);
 
+  // Elapsed-time ticker for the loading state.
+  useEffect(() => {
+    if (!loading) return;
+    const started = Date.now();
+    setElapsed(0);
+    const handle = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(handle);
+  }, [loading]);
+
+  const progressText = useMemo(() => {
+    let text = PROGRESS_STAGES[0].text;
+    for (const stage of PROGRESS_STAGES) {
+      if (elapsed >= stage.afterSeconds) text = stage.text;
+    }
+    return text;
+  }, [elapsed]);
+
+  const groups = useMemo(() => (report ? parseReport(report.markdown) : []), [report]);
+
+  const run = async (refresh: boolean) => {
+    const id = ++requestIdRef.current;
+    setLoading(true);
+    setError(null);
+    setCopied(false);
     try {
-      const report = await generateSection(ticker, sectionId, {
-        fy,
-        backend,
-        judge,
-      });
-      setSectionReports((prev) => ({ ...prev, [sectionId]: report }));
-    } catch (err: any) {
-      setSectionErrors((prev) => ({
-        ...prev,
-        [sectionId]: err.message || `Failed to generate section`,
-      }));
+      const result = await generateFullReport(ticker, { fy, backend, judge, refresh });
+      if (id === requestIdRef.current) setReport(result);
+    } catch (err) {
+      if (id === requestIdRef.current) {
+        setError(err instanceof Error ? err.message : 'Report generation failed.');
+      }
     } finally {
-      setSectionLoading((prev) => ({ ...prev, [sectionId]: false }));
+      if (id === requestIdRef.current) setLoading(false);
     }
   };
 
-  // Metrics computation
-  const completedReports = Object.values(sectionReports).filter(
-    (r): r is SectionReportResponse => Boolean(r)
-  );
+  const copyMarkdown = async () => {
+    if (!report) return;
+    try {
+      await navigator.clipboard.writeText(report.markdown);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('Could not copy to the clipboard in this browser.');
+    }
+  };
 
-  const totalMentions = completedReports.reduce(
-    (acc, r) => acc + (r.mentions?.length || 0),
-    0
-  );
+  const downloadMarkdown = () => {
+    if (!report) return;
+    try {
+      const blob = new Blob([report.markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${report.ticker}-FY${report.fy}-report.md`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError('Could not start the download.');
+    }
+  };
 
-  const verifiedCount = completedReports.reduce(
-    (acc, r) =>
-      acc + (r.mentions?.filter((m) => m.status === 'verified').length || 0),
-    0
-  );
-
-  const unverifiedCount = completedReports.reduce(
-    (acc, r) =>
-      acc + (r.mentions?.filter((m) => m.status === 'unverified').length || 0),
-    0
-  );
-
-  const checkableCount = verifiedCount + unverifiedCount;
-  const overallUnsupportedRate =
-    checkableCount > 0
-      ? `${((unverifiedCount / checkableCount) * 100).toFixed(1)}%`
-      : '0.0%';
-
-  const totalLatency = completedReports.reduce(
-    (acc, r) => acc + (typeof r.latency_s === 'number' ? r.latency_s : 0),
-    0
-  );
-
-  const activeModel =
-    completedReports.find((r) => r.model)?.model ||
-    (backend === 'local' ? 'Local LLM' : 'OpenRouter');
+  const tocEntries = groups.filter((g) => g.title !== null);
+  const totals = report?.totals;
 
   return (
-    <div className={`space-y-6 ${className}`}>
-      {/* Summary Banner */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-        {/* Prominent Disclaimer Banner */}
-        <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2.5 rounded-lg text-xs font-medium mb-6">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>
-            Educational analysis generated with AI assistance. Not investment advice.
-          </span>
+    <div className={`mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 ${className}`}>
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-zinc-900">
+            <Sparkles className="h-5 w-5 text-zinc-500" aria-hidden="true" />
+            Full financial report
+          </h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            One document covering all ten topics for FY{fy}, with every figure checked against the fact ledger.
+          </p>
         </div>
-
-        {/* Top Header & Trigger Action */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-lg font-bold text-gray-900">
-                AI Report — {ticker.toUpperCase()} (FY {fy})
-              </h2>
-            </div>
-            <p className="text-xs text-gray-500 mt-1">
-              Grounded commentary with numerical fact-checking against SEC 10-K XBRL data.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => runGeneration(ticker, fy, backend, judge)}
-            disabled={isGenerating}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition shadow-xs select-none"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
-            <span>{isGenerating ? 'Generating...' : 'Regenerate Report'}</span>
-          </button>
-        </div>
-
-        {/* Overall Metrics Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-            <div className="text-xs font-medium text-gray-500">Numbers Cited</div>
-            <div className="text-xl font-bold text-gray-900 mt-1">{totalMentions}</div>
-          </div>
-
-          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
-            <div className="text-xs font-medium text-emerald-700">Verified Facts</div>
-            <div className="text-xl font-bold text-emerald-800 mt-1">{verifiedCount}</div>
-          </div>
-
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-            <div className="text-xs font-medium text-amber-700">Unverified Facts</div>
-            <div className="text-xl font-bold text-amber-800 mt-1">{unverifiedCount}</div>
-          </div>
-
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-            <div className="text-xs font-medium text-gray-500">Unverified Rate</div>
-            <div className="text-xl font-bold text-gray-900 mt-1">{overallUnsupportedRate}</div>
-          </div>
-
-          <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3">
-            <div className="text-xs font-medium text-indigo-700">Active Model</div>
-            <div className="text-xs font-bold text-indigo-950 mt-1 truncate" title={activeModel}>
-              {activeModel}
-            </div>
-            <div className="text-[10px] text-indigo-600 uppercase font-semibold mt-0.5">
-              {backend === 'local' ? 'Local' : 'OpenRouter'}
-            </div>
-          </div>
-
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-            <div className="text-xs font-medium text-gray-500">Total Latency</div>
-            <div className="text-xl font-bold text-gray-900 mt-1">
-              {totalLatency.toFixed(1)}s
-            </div>
-          </div>
-        </div>
-
-        {/* Active Generation Progress Indicator */}
-        {isGenerating && (
-          <div className="mt-4 bg-indigo-50/70 border border-indigo-200 rounded-lg p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <RefreshCw className="w-4 h-4 text-indigo-600 animate-spin" />
-              <span className="text-xs font-semibold text-indigo-900">
-                Generating section {currentGeneratingIndex} of {sections.length}...
-              </span>
-            </div>
-            <span className="text-xs font-mono font-medium text-indigo-700">
-              {Math.round(
-                (currentGeneratingIndex / Math.max(sections.length, 1)) * 100
+        <div className="flex flex-wrap items-center gap-2">
+          {report ? (
+            <>
+              <Button variant="secondary" onClick={copyMarkdown}>
+                {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                {copied ? 'Copied' : 'Copy markdown'}
+              </Button>
+              <Button variant="secondary" onClick={downloadMarkdown}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Download .md
+              </Button>
+              <Button variant="primary" onClick={() => run(true)} disabled={loading}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Regenerate
+              </Button>
+            </>
+          ) : (
+            <Button variant="primary" onClick={() => run(false)} disabled={loading}>
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileText className="h-4 w-4" aria-hidden="true" />
               )}
-              %
-            </span>
-          </div>
-        )}
+              {loading ? 'Generating…' : 'Generate full report'}
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Sections List View */}
-      {sectionsLoading && sections.length === 0 && (
-        <div className="p-10 text-center bg-white rounded-xl border border-gray-200 shadow-sm">
-          <RefreshCw className="w-6 h-6 animate-spin text-indigo-600 mx-auto mb-2" />
-          <p className="text-sm font-medium text-gray-600">
-            Loading available report sections...
+      {error && (
+        <div
+          role="alert"
+          className="mt-6 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {loading && (
+        <Card
+          padded={false}
+          role="status"
+          aria-live="polite"
+          className="mt-6 flex flex-col items-center gap-3 px-6 py-12 text-center"
+        >
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-hidden="true" />
+          <p className="text-sm font-medium text-zinc-800">{progressText}</p>
+          <p className="text-xs text-zinc-500">Elapsed {elapsed}s</p>
+        </Card>
+      )}
+
+      {!report && !loading && !error && (
+        <div className="mt-6 rounded-xl border border-dashed border-zinc-300 bg-zinc-50/60 px-6 py-12 text-center">
+          <p className="text-sm text-zinc-600">
+            No report yet. Generating one takes a single model call, and the result is cached for seven days.
           </p>
         </div>
       )}
 
-      {sectionsError && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-sm flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 text-rose-600" />
-            <span>{sectionsError}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => runGeneration(ticker, fy, backend, judge)}
-            className="px-3 py-1 bg-rose-600 text-white text-xs font-semibold rounded-md hover:bg-rose-700"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      {sections.length > 0 && (
-        <div className="space-y-6">
-          {sections.map((sec) => {
-            const report = sectionReports[sec.id];
-            const error = sectionErrors[sec.id];
-            const loading = sectionLoading[sec.id];
-
-            return (
-              <div
-                key={sec.id}
-                data-testid={`section-card-${sec.id}`}
-                className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
-              >
-                {/* Section Header */}
-                <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-gray-50/50">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-indigo-600" />
-                    <h3 className="text-base font-bold text-gray-900">{sec.title}</h3>
-                  </div>
-
-                  {report && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {/* Unsupported rate badge */}
+      {report && totals && (
+        <>
+          {/* Totals strip */}
+          <Card padded={false} className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-4">
+            <Stat label="Figures cited" value={totals.numbers_cited} />
+            <Stat
+              label="Verified"
+              value={
+                totals.verified_pct === null ? (
+                  '—'
+                ) : (
+                  <span className="flex items-center gap-2">
+                    {totals.verified_pct.toFixed(1)}%
+                    <span className="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-200">
                       <span
-                        data-testid="unsupported-rate-badge"
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
-                          (report.unsupported_rate ?? 0) === 0
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {report.unsupported_rate !== null
-                          ? `${(report.unsupported_rate * 100).toFixed(1)}% unverified`
-                          : '0.0% unverified'}
-                      </span>
+                        className="block h-full rounded-full bg-emerald-500"
+                        style={{ width: `${Math.min(100, totals.verified_pct)}%` }}
+                      />
+                    </span>
+                  </span>
+                )
+              }
+              hint={`${totals.verified} of ${totals.numbers_cited} verified, ${totals.unverified} unverified`}
+            />
+            <Stat
+              label="Topics"
+              value={`${totals.sections_found} of ${totals.sections_expected}`}
+              hint={totals.missing_sections.length ? `Missing: ${totals.missing_sections.join(', ')}` : undefined}
+            />
+            <Stat label="Words" value={totals.word_count.toLocaleString()} />
+            <Stat
+              label="Model"
+              value={
+                <span className="inline-flex items-center gap-1.5">
+                  <Cpu className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                  {report.model}
+                </span>
+              }
+            />
+            <Stat
+              label="Latency"
+              value={
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                  {(report.latency_ms / 1000).toFixed(1)}s
+                </span>
+              }
+            />
+            <Stat label="Generated" value={formatTimestamp(report.generated_at)} />
+            <Stat
+              label="Source"
+              value={
+                report.cached ? (
+                  'Cached'
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                    {totals.judged ? 'Fresh, judged' : 'Fresh'}
+                  </span>
+                )
+              }
+            />
+          </Card>
 
-                      {/* Cited Excerpts Count badge */}
-                      {report.excerpts && report.excerpts.length > 0 && (
-                        <span
-                          data-testid="cited-excerpts-badge"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
-                        >
-                          <BookOpen className="w-3 h-3 text-indigo-600" />
-                          <span>
-                            {report.excerpts.length} Excerpt{report.excerpts.length > 1 ? 's' : ''}
-                          </span>
-                        </span>
-                      )}
+          {totals.missing_sections.length > 0 && (
+            <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+              The model left out {totals.missing_sections.length} topic
+              {totals.missing_sections.length === 1 ? '' : 's'}. Regenerate to try again.
+            </p>
+          )}
 
-                      {/* Model & Latency badge */}
-                      <span
-                        data-testid="model-latency-badge"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700"
-                      >
-                        <Cpu className="w-3 h-3 text-gray-500" />
-                        <span>{report.model}</span>
-                        <Clock className="w-3 h-3 ml-1 text-gray-400" />
-                        <span>({report.latency_s.toFixed(1)}s)</span>
-                      </span>
-                    </div>
-                  )}
-                </div>
+          <div className="mt-8 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
+            {/* Mobile contents */}
+            <details className="mb-6 rounded-xl border border-zinc-200 bg-surface px-4 py-3 shadow-sm lg:hidden">
+              <summary className="cursor-pointer text-sm font-medium text-zinc-700">Contents</summary>
+              <ol className="mt-3 space-y-2 text-sm">
+                {tocEntries.map((g) => (
+                  <li key={`m-${g.index}`}>
+                    <a href={`#report-sec-${g.index}`} className="text-zinc-600 hover:text-zinc-900">
+                      {g.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
 
-                {/* Section Card Body */}
-                <div className="p-6">
-                  {/* Successfully Generated Section */}
-                  {report && (
-                    <div>
-                      <VerifiedText text={report.text} mentions={report.mentions} />
+            {/* Sticky table of contents (wide screens) */}
+            <nav aria-label="Report contents" className="hidden lg:sticky lg:top-6 lg:block lg:self-start">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Contents</div>
+              <ol className="mt-3 space-y-1.5 border-l border-zinc-200">
+                {tocEntries.map((g) => (
+                  <li key={`t-${g.index}`}>
+                    <a
+                      href={`#report-sec-${g.index}`}
+                      className="-ml-px block border-l border-transparent py-0.5 pl-3 text-sm text-zinc-600 hover:border-zinc-900 hover:text-zinc-900"
+                    >
+                      {g.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
 
-                      {/* Qualitative LLM-as-a-Judge Verdicts */}
-                      {report.judged &&
-                        report.verdicts &&
-                        report.verdicts.length > 0 && (
-                          <div className="mt-5 pt-4 border-t border-gray-100">
-                            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-                              <span>
-                                LLM-as-a-Judge Fact Checks ({report.verdicts.length})
-                              </span>
-                            </div>
-                            <div className="space-y-2">
-                              {report.verdicts.map((v, idx) => {
-                                const isSupported = v.verdict === 'supported';
-                                const isContradicted = v.verdict === 'contradicted';
-                                const isNotVerifiable =
-                                  v.verdict === 'not_verifiable';
-
-                                return (
-                                  <div
-                                    key={idx}
-                                    data-verdict={v.verdict}
-                                    className={`p-3 rounded-lg border text-xs ${
-                                      isSupported
-                                        ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                                        : isContradicted
-                                        ? 'bg-rose-50/70 border-rose-200 text-rose-900'
-                                        : 'bg-gray-50 border-gray-200 text-gray-800'
-                                    }`}
-                                  >
-                                    <div className="flex items-start gap-2">
-                                      {isSupported && (
-                                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                                      )}
-                                      {isContradicted && (
-                                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                                      )}
-                                      {isNotVerifiable && (
-                                        <HelpCircle className="w-4 h-4 text-gray-500 shrink-0 mt-0.5" />
-                                      )}
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                          <span
-                                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                                              isSupported
-                                                ? 'bg-emerald-100 text-emerald-800'
-                                                : isContradicted
-                                                ? 'bg-rose-100 text-rose-800'
-                                                : 'bg-gray-200 text-gray-700'
-                                            }`}
-                                          >
-                                            {isSupported
-                                              ? 'Supported'
-                                              : isContradicted
-                                              ? 'Contradicted'
-                                              : 'Not Verifiable'}
-                                          </span>
-                                          <span className="font-semibold text-gray-900">
-                                            {v.claim}
-                                          </span>
-                                        </div>
-                                        {v.evidence && v.evidence.length > 0 && (
-                                          <div className="text-[11px] text-gray-600 mt-1.5 flex items-center gap-1.5 flex-wrap">
-                                            <span className="font-semibold text-gray-700">
-                                              Evidence:
-                                            </span>
-                                            {v.evidence.map((ev, eIdx) => (
-                                              <span
-                                                key={eIdx}
-                                                className="bg-white border border-gray-200 rounded px-1.5 py-0.5 font-mono text-[10px] text-gray-700 shadow-2xs"
-                                              >
-                                                {ev}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                      {/* 10-K Qualitative Excerpts (RAG) */}
-                      {report.excerpts && report.excerpts.length > 0 && (
-                        <div
-                          className="mt-5 pt-4 border-t border-gray-100"
-                          data-testid={`excerpts-section-${sec.id}`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => toggleExcerpts(sec.id)}
-                            data-testid={`toggle-excerpts-${sec.id}`}
-                            className="w-full flex items-center justify-between text-left text-xs font-semibold text-gray-700 hover:text-indigo-600 transition group select-none"
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                              <span className="uppercase tracking-wider text-[11px] text-gray-500 font-semibold group-hover:text-indigo-600">
-                                10-K Qualitative Excerpts ({report.excerpts.length})
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <div className="flex items-center gap-1 flex-wrap">
-                                {report.excerpts.map((exc) => (
-                                  <span
-                                    key={exc.id}
-                                    data-testid={`cited-pill-${exc.id}`}
-                                    className="bg-indigo-100 text-indigo-800 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border border-indigo-200"
-                                  >
-                                    [{exc.id}]
-                                  </span>
-                                ))}
-                              </div>
-                              {expandedExcerpts[sec.id] !== false ? (
-                                <ChevronUp className="w-4 h-4 text-gray-400 group-hover:text-indigo-600" />
-                              ) : (
-                                <ChevronDown className="w-4 h-4 text-gray-400 group-hover:text-indigo-600" />
-                              )}
-                            </div>
-                          </button>
-
-                          {expandedExcerpts[sec.id] !== false && (
-                            <div
-                              data-testid={`excerpts-drawer-${sec.id}`}
-                              className="mt-3 space-y-2.5"
-                            >
-                              {report.excerpts.map((exc) => (
-                                <div
-                                  key={exc.id}
-                                  data-testid={`excerpt-card-${exc.id}`}
-                                  className="bg-indigo-50/40 border border-indigo-100 rounded-lg p-3 text-xs"
-                                >
-                                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                                    <div className="flex items-center gap-2">
-                                      <span
-                                        data-testid={`excerpt-id-${exc.id}`}
-                                        className="bg-indigo-600 text-white text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shadow-2xs"
-                                      >
-                                        [{exc.id}]
-                                      </span>
-                                      <span className="text-[11px] font-semibold text-gray-700">
-                                        {exc.item === '1A'
-                                          ? 'Item 1A (Risk Factors)'
-                                          : exc.item === '7'
-                                          ? "Item 7 (Management's Discussion & Analysis)"
-                                          : `Item ${exc.item}`}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <p className="text-gray-700 leading-relaxed text-[11px] italic pl-2.5 border-l-2 border-indigo-400 bg-white/70 py-1.5 px-2 rounded-r">
-                                    "{exc.text}"
-                                  </p>
-                                </div>
+            {/* Document body */}
+            <article className="min-w-0 max-w-3xl rounded-xl border border-zinc-200 bg-surface px-6 py-8 shadow-sm sm:px-10">
+              {groups.map((group) => {
+                const stat = group.title !== null ? statForTitle(report.sections, group.title) : undefined;
+                return (
+                  <section
+                    key={group.index < 0 ? 'preamble' : `sec-${group.index}`}
+                    id={group.index >= 0 ? `report-sec-${group.index}` : undefined}
+                    className="scroll-mt-24 first:pt-0 [&:not(:first-child)]:mt-12 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-zinc-100 [&:not(:first-child)]:pt-10"
+                  >
+                    {group.title !== null && (
+                      <header className="mb-4 flex flex-wrap items-center gap-3">
+                        <h3 className="text-lg font-semibold tracking-tight text-zinc-900">{group.title}</h3>
+                        <HeadingBadge stat={stat} />
+                      </header>
+                    )}
+                    <div className="space-y-4">
+                      {group.blocks.map((block, bi) => {
+                        if (block.kind === 'h3') {
+                          return (
+                            <h4 key={bi} className="pt-2 text-base font-semibold text-zinc-800">
+                              {block.span.text}
+                            </h4>
+                          );
+                        }
+                        if (block.kind === 'list') {
+                          return (
+                            <ul key={bi} className="list-disc space-y-2 pl-5 text-[15px] leading-7 text-zinc-700 marker:text-zinc-400">
+                              {block.items.map((item, ii) => (
+                                <li key={ii}>
+                                  <VerifiedText
+                                    className="leading-7"
+                                    text={report.markdown.slice(item.start, item.end)}
+                                    mentions={mentionsWithin(report.mentions, item.start, item.end)}
+                                  />
+                                </li>
                               ))}
-                            </div>
-                          )}
+                            </ul>
+                          );
+                        }
+                        const { start, end } = block.span;
+                        return (
+                          <VerifiedText
+                            key={bi}
+                            className="text-[15px] leading-7 text-zinc-700"
+                            text={report.markdown.slice(start, end)}
+                            mentions={mentionsWithin(report.mentions, start, end)}
+                          />
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+
+              {report.verdicts && report.verdicts.length > 0 && (
+                <div className="mt-12 border-t border-zinc-100 pt-8">
+                  <h3 className="text-lg font-semibold tracking-tight text-zinc-900">Fact checks</h3>
+                  <ul className="mt-4 space-y-3">
+                    {report.verdicts.map((v, i) => (
+                      <li key={i} className="rounded-lg border border-zinc-200 p-3 text-sm">
+                        <div className="flex flex-wrap items-start gap-2">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
+                              VERDICT_STYLES[v.verdict] ?? 'bg-zinc-100 text-zinc-700 ring-zinc-200'
+                            }`}
+                          >
+                            {verdictLabel(v.verdict)}
+                          </span>
+                          <span className="text-zinc-800">{v.claim}</span>
                         </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Section Error State */}
-                  {error && !loading && (
-                    <div className="bg-rose-50 border border-rose-200 rounded-lg p-4 text-rose-800 text-xs">
-                      <div className="flex items-center gap-2 font-semibold text-rose-900 text-sm">
-                        <AlertCircle className="w-4 h-4 text-rose-600" />
-                        <span>Section Generation Warning:</span>
-                      </div>
-                      <p className="mt-1 font-mono text-[11px] text-rose-700">{error}</p>
-                      <button
-                        type="button"
-                        onClick={() => retrySection(sec.id)}
-                        className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 text-white text-xs font-semibold rounded-lg hover:bg-rose-700 transition"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Retry Section</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Section In-Progress State */}
-                  {loading && (
-                    <div className="py-8 text-center">
-                      <RefreshCw className="w-5 h-5 text-indigo-600 animate-spin mx-auto mb-2" />
-                      <p className="text-xs text-gray-500 font-medium">
-                        Generating {sec.title}...
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Pending State */}
-                  {!report && !error && !loading && (
-                    <div className="py-6 text-center text-xs text-gray-400">
-                      Pending generation...
-                    </div>
-                  )}
+                        {v.evidence.length > 0 && (
+                          <ul className="mt-2 list-disc pl-5 text-xs text-zinc-500">
+                            {v.evidence.map((e, ei) => (
+                              <li key={ei}>{e}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              )}
+
+              {report.excerpts && report.excerpts.length > 0 && (
+                <div className="mt-12 border-t border-zinc-100 pt-8">
+                  <h3 className="text-lg font-semibold tracking-tight text-zinc-900">Citations</h3>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    10-K excerpts the qualitative commentary draws on.
+                  </p>
+                  <ol className="mt-4 space-y-3">
+                    {report.excerpts.map((e) => (
+                      <li key={e.id} className="flex gap-3 text-sm">
+                        <span className="h-fit flex-shrink-0 rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-700">
+                          {e.id}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-zinc-500">
+                            {ITEM_LABELS[e.item] ?? `Item ${e.item}`}
+                          </div>
+                          <p className="mt-0.5 leading-6 text-zinc-700">{e.text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </article>
+          </div>
+        </>
       )}
+
+      <div className="mt-10">
+        <Disclaimer />
+      </div>
     </div>
   );
 };

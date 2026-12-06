@@ -41,6 +41,25 @@ class LLMResult:
     usage: dict[str, Any] | None = None
 
 
+@dataclass(frozen=True)
+class ToolCall:
+    """One tool call requested by the model (arguments kept as the raw JSON string)."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
+class ToolTurn:
+    """One completion that may contain text and/or tool calls."""
+
+    text: str
+    tool_calls: list[ToolCall]
+    model: str
+    latency_s: float
+
+
 class LLMClient:
     """Unified client for OpenAI-compatible LLM backends (LM Studio, OpenRouter)."""
 
@@ -127,6 +146,45 @@ class LLMClient:
             latency_s=latency_s,
             usage=usage_dict,
         )
+
+    def complete_with_tools(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        temperature: float = 0.2,
+        max_tokens: int = 2048,
+    ) -> ToolTurn:
+        """One OpenAI-style tool-calling turn. Returns text and/or requested tool calls."""
+        kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "tools": tools,
+            "tool_choice": "auto",
+        }
+        start_time = time.perf_counter()
+        try:
+            response = self.client.chat.completions.create(**kwargs)
+        except (openai.OpenAIError, httpx.HTTPError, ConnectionError, TimeoutError) as err:
+            raise BackendUnavailable(backend=self.backend_name, message=str(err)) from err
+        latency_s = time.perf_counter() - start_time
+
+        text = ""
+        calls: list[ToolCall] = []
+        if response.choices:
+            msg = response.choices[0].message
+            text = msg.content or ""
+            for tc in getattr(msg, "tool_calls", None) or []:
+                calls.append(
+                    ToolCall(
+                        id=str(getattr(tc, "id", "") or ""),
+                        name=str(tc.function.name),
+                        arguments=str(tc.function.arguments or "{}"),
+                    )
+                )
+        model_returned = getattr(response, "model", None) or self.model
+        return ToolTurn(text=text, tool_calls=calls, model=model_returned, latency_s=latency_s)
 
     def ping(self, timeout_s: float = 5.0) -> bool:
         """Probe whether the backend is reachable."""

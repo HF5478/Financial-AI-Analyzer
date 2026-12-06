@@ -22,6 +22,8 @@ import {
 } from '../api';
 import Disclaimer from '../components/Disclaimer';
 import { formatRatioKey } from '../components/RatioTable';
+import { formatProbabilityPct } from '../components/HealthScores';
+import { Card } from '../components/ui/Card';
 
 // ---------------------------------------------------------------------------
 // Pure helpers (exported for tests)
@@ -113,18 +115,22 @@ export const buildTrendData = (
   }));
 };
 
-const SCORE_ROWS: Array<{ key: string; label: string; digits: number }> = [
+const SCORE_ROWS: Array<{ key: string; label: string; digits: number; pct?: boolean }> = [
   { key: 'altman_z2', label: "Altman Z''", digits: 2 },
   { key: 'piotroski_f', label: 'Piotroski F', digits: 0 },
   { key: 'beneish_m', label: 'Beneish M', digits: 2 },
+  { key: 'dechow_f', label: 'Dechow F', digits: 2 },
+  { key: 'chs', label: 'CHS failure prob.', digits: 2, pct: true },
 ];
 
 const formatLabel = (label: string | null | undefined): string =>
   label ? label.replace(/_/g, ' ') : 'n/a';
 
-const scoreValue = (s?: ScoreResult, digits = 2): string =>
+const scoreValue = (s?: ScoreResult, digits = 2, pct = false): string =>
   s && s.status === 'ok' && s.value !== null && Number.isFinite(s.value)
-    ? s.value.toFixed(digits)
+    ? pct
+      ? formatProbabilityPct(s.value)
+      : s.value.toFixed(digits)
     : 'n/a';
 
 const scoreLabel = (s?: ScoreResult): string =>
@@ -177,14 +183,14 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
 
   if (selected) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg p-3 flex items-center justify-between">
+      <div className="rounded-xl border border-zinc-200 bg-surface p-3 shadow-card flex items-center justify-between">
         <div>
-          <div className="text-xs font-semibold text-gray-500 uppercase">{label}</div>
+          <div className="text-xs font-semibold text-zinc-500 uppercase">{label}</div>
           <div className="flex items-center gap-2 mt-1">
-            <span className="font-mono font-bold bg-indigo-600 text-white px-2 py-0.5 rounded text-sm">
+            <span className="num rounded-full bg-indigo-600 px-2.5 py-0.5 text-sm font-semibold text-white">
               {selected.ticker.toUpperCase()}
             </span>
-            <span className="font-semibold text-gray-900 text-sm">{selected.name}</span>
+            <span className="font-semibold text-zinc-900 text-sm">{selected.name}</span>
           </div>
         </div>
         <button
@@ -195,7 +201,7 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
             setResults([]);
             onSelect(null);
           }}
-          className="p-1 text-gray-400 hover:text-gray-700"
+          className="p-1 text-zinc-500 hover:text-zinc-700"
         >
           <X className="w-4 h-4" />
         </button>
@@ -204,34 +210,34 @@ export const CompanyPicker: React.FC<CompanyPickerProps> = ({ id, label, selecte
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-3 relative">
-      <label htmlFor={id} className="text-xs font-semibold text-gray-500 uppercase">
+    <div className="rounded-xl border border-zinc-200 bg-surface p-3 shadow-card relative">
+      <label htmlFor={id} className="text-xs font-semibold text-zinc-500 uppercase">
         {label}
       </label>
       <div className="relative mt-1">
-        <SearchIcon className="w-4 h-4 text-gray-400 absolute left-2.5 top-2.5" />
+        <SearchIcon className="w-4 h-4 text-zinc-500 absolute left-2.5 top-2.5" />
         <input
           id={id}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search ticker or name…"
-          className="w-full pl-8 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full rounded-lg border border-zinc-300 bg-surface py-2 pl-8 pr-3 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
         />
       </div>
-      {searching && <p className="text-xs text-gray-400 mt-2">Searching…</p>}
+      {searching && <p className="text-xs text-zinc-500 mt-2">Searching…</p>}
       {searchError && <p className="text-xs text-rose-600 mt-2">{searchError}</p>}
       {results.length > 0 && (
-        <ul className="mt-2 border border-gray-200 rounded-md divide-y divide-gray-100 max-h-56 overflow-auto">
+        <ul className="mt-2 border border-zinc-200 rounded-md divide-y divide-zinc-100 max-h-56 overflow-auto">
           {results.map((c) => (
             <li key={c.ticker}>
               <button
                 type="button"
                 onClick={() => onSelect(c)}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-indigo-50"
+                className="w-full text-left px-3 py-2 text-sm hover:bg-indigo-50 dark:hover:bg-indigo-500/10"
               >
-                <span className="font-mono font-bold text-indigo-700">{c.ticker}</span>
-                <span className="ml-2 text-gray-700">{c.name}</span>
+                <span className="font-mono font-semibold text-indigo-700">{c.ticker}</span>
+                <span className="ml-2 text-zinc-700">{c.name}</span>
               </button>
             </li>
           ))}
@@ -338,46 +344,46 @@ export const Compare: React.FC<CompareProps> = ({
     const rows = keys.length > 0 ? keys : Object.keys(RATIO_DIRECTIONS);
 
     return (
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-3 border-b border-gray-200">
-          <h3 className="font-semibold text-gray-900">Ratios — FY {activeFy}</h3>
-          <p className="text-xs text-gray-500">Highlighted value is the better one for each ratio.</p>
+      <Card padded={false} className="overflow-hidden">
+        <div className="px-5 py-3 border-b border-zinc-200">
+          <h3 className="font-semibold tracking-tight text-zinc-900">Ratios — FY {activeFy}</h3>
+          <p className="text-xs text-zinc-500">Highlighted value is the better one for each ratio.</p>
         </div>
         <table className="w-full text-sm" data-testid="compare-ratio-table">
-          <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
+          <thead className="bg-zinc-50 text-xs text-zinc-500 uppercase">
             <tr>
               <th className="text-left px-5 py-2">Ratio</th>
               <th className="text-right px-5 py-2">{tickerA}</th>
               <th className="text-right px-5 py-2">{tickerB}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-zinc-100">
             {rows.map((key) => {
               const ra = ratiosA[key];
               const rb = ratiosB[key];
               const va = usableRatio(ra);
               const vb = usableRatio(rb);
               const winner = betterSide(key, va, vb);
-              const hl = 'bg-emerald-50 text-emerald-800 font-bold';
+              const hl = 'bg-emerald-50 text-emerald-800 font-semibold';
               return (
                 <tr key={key} data-testid={`ratio-row-${key}`}>
-                  <td className="px-5 py-2 text-gray-700">
+                  <td className="px-5 py-2 text-zinc-700">
                     {formatRatioKey(key)}
-                    <span className="ml-2 text-xs text-gray-400">
+                    <span className="ml-2 text-xs text-zinc-500">
                       ({RATIO_DIRECTIONS[key] === 'higher' ? 'higher is better' : 'lower is better'})
                     </span>
                   </td>
                   <td
                     data-testid={`ratio-${key}-a`}
                     data-better={winner === 'a' ? 'true' : 'false'}
-                    className={`px-5 py-2 text-right tabular-nums ${winner === 'a' ? hl : 'text-gray-800'}`}
+                    className={`px-5 py-2 text-right tabular-nums ${winner === 'a' ? hl : 'text-zinc-800'}`}
                   >
                     {formatNumeric(va, ra?.unit)}
                   </td>
                   <td
                     data-testid={`ratio-${key}-b`}
                     data-better={winner === 'b' ? 'true' : 'false'}
-                    className={`px-5 py-2 text-right tabular-nums ${winner === 'b' ? hl : 'text-gray-800'}`}
+                    className={`px-5 py-2 text-right tabular-nums ${winner === 'b' ? hl : 'text-zinc-800'}`}
                   >
                     {formatNumeric(vb, rb?.unit)}
                   </td>
@@ -386,7 +392,7 @@ export const Compare: React.FC<CompareProps> = ({
             })}
           </tbody>
         </table>
-      </div>
+      </Card>
     );
   };
 
@@ -394,40 +400,40 @@ export const Compare: React.FC<CompareProps> = ({
     const analysisLoading = anaA.loading || anaB.loading;
     const analysisError = anaA.error || anaB.error;
     return (
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-3 border-b border-gray-200">
-          <h3 className="font-semibold text-gray-900">Health Scores &amp; Red Flags — FY {activeFy}</h3>
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-card">
+        <div className="px-5 py-3 border-b border-zinc-200">
+          <h3 className="font-semibold text-zinc-900">Health Scores &amp; Red Flags — FY {activeFy}</h3>
         </div>
-        {analysisLoading && <p className="px-5 py-3 text-xs text-gray-500">Loading analysis…</p>}
+        {analysisLoading && <p className="px-5 py-3 text-xs text-zinc-500">Loading analysis…</p>}
         {analysisError && <p className="px-5 py-3 text-xs text-rose-600">{analysisError}</p>}
         <table className="w-full text-sm" data-testid="compare-score-table">
-          <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
+          <thead className="bg-zinc-50 text-xs text-zinc-500 uppercase">
             <tr>
               <th className="text-left px-5 py-2">Measure</th>
               <th className="text-right px-5 py-2">{tickerA}</th>
               <th className="text-right px-5 py-2">{tickerB}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
-            {SCORE_ROWS.map(({ key, label, digits }) => {
+          <tbody className="divide-y divide-zinc-100">
+            {SCORE_ROWS.map(({ key, label, digits, pct }) => {
               const sa = anaA.data?.scores?.[key];
               const sb = anaB.data?.scores?.[key];
               return (
                 <tr key={key} data-testid={`score-row-${key}`}>
-                  <td className="px-5 py-2 text-gray-700">{label}</td>
+                  <td className="px-5 py-2 text-zinc-700">{label}</td>
                   <td className="px-5 py-2 text-right" data-testid={`score-${key}-a`}>
-                    <span className="font-semibold tabular-nums">{scoreValue(sa, digits)}</span>
-                    <span className="ml-2 text-xs text-gray-500 capitalize">{scoreLabel(sa)}</span>
+                    <span className="font-semibold tabular-nums">{scoreValue(sa, digits, pct)}</span>
+                    <span className="ml-2 text-xs text-zinc-500 capitalize">{scoreLabel(sa)}</span>
                   </td>
                   <td className="px-5 py-2 text-right" data-testid={`score-${key}-b`}>
-                    <span className="font-semibold tabular-nums">{scoreValue(sb, digits)}</span>
-                    <span className="ml-2 text-xs text-gray-500 capitalize">{scoreLabel(sb)}</span>
+                    <span className="font-semibold tabular-nums">{scoreValue(sb, digits, pct)}</span>
+                    <span className="ml-2 text-xs text-zinc-500 capitalize">{scoreLabel(sb)}</span>
                   </td>
                 </tr>
               );
             })}
             <tr data-testid="flag-count-row">
-              <td className="px-5 py-2 text-gray-700">Red flags</td>
+              <td className="px-5 py-2 text-zinc-700">Red flags</td>
               <td className="px-5 py-2 text-right font-semibold tabular-nums" data-testid="flags-a">
                 {anaA.data ? anaA.data.flags.length : 'n/a'}
                 {anaA.data && anaA.data.flags.some((f) => f.severity === 'high') && (
@@ -455,9 +461,9 @@ export const Compare: React.FC<CompareProps> = ({
     if (!finA.data || !finB.data) return null;
     const data = buildTrendData(finA.data, finB.data);
     return (
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5" data-testid="compare-chart">
-        <h3 className="font-semibold text-gray-900 text-base">Revenue &amp; Net Margin Over Time</h3>
-        <p className="text-xs text-gray-500 mb-4">Revenue in $ billions (left axis), net margin in % (right axis).</p>
+      <div className="rounded-xl border border-zinc-200 bg-surface shadow-card p-5" data-testid="compare-chart">
+        <h3 className="font-semibold text-zinc-900 text-base">Revenue &amp; Net Margin Over Time</h3>
+        <p className="text-xs text-zinc-500 mb-4">Revenue in $ billions (left axis), net margin in % (right axis).</p>
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
@@ -485,7 +491,7 @@ export const Compare: React.FC<CompareProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-indigo-600 transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-indigo-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Search</span>
@@ -496,7 +502,7 @@ export const Compare: React.FC<CompareProps> = ({
         <Disclaimer className="hidden md:flex" />
       </div>
 
-      <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4">Compare Companies</h1>
+      <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 mb-4">Compare Companies</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <CompanyPicker id="compare-a" label="Company A" selected={companyA} onSelect={(c) => { setCompanyA(c); setSelectedFy(null); }} />
@@ -506,15 +512,15 @@ export const Compare: React.FC<CompareProps> = ({
       <Disclaimer className="mb-4 md:hidden" />
 
       {!bothSelected && (
-        <div className="p-8 text-center bg-white rounded-xl border border-gray-200 text-sm text-gray-500">
+        <div className="p-8 text-center bg-surface rounded-xl border border-zinc-200 text-sm text-zinc-500">
           Pick two companies to compare them side by side.
         </div>
       )}
 
       {bothSelected && loading && (
-        <div className="p-12 text-center bg-white rounded-xl border border-gray-200 shadow-sm">
+        <div className="p-12 text-center bg-surface rounded-xl border border-zinc-200 shadow-card">
           <RefreshCw className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-3" />
-          <p className="text-sm font-medium text-gray-700">Loading financials…</p>
+          <p className="text-sm font-medium text-zinc-700">Loading financials…</p>
         </div>
       )}
 
@@ -536,15 +542,15 @@ export const Compare: React.FC<CompareProps> = ({
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg p-1.5 w-fit">
-                <label htmlFor="compare-fy" className="text-xs font-semibold text-gray-500 uppercase px-1">
+              <div className="flex items-center gap-1.5 bg-surface border border-zinc-200 rounded-lg p-1.5 w-fit">
+                <label htmlFor="compare-fy" className="text-xs font-semibold text-zinc-500 uppercase px-1">
                   Fiscal Year:
                 </label>
                 <select
                   id="compare-fy"
                   value={activeFy ?? ''}
                   onChange={(e) => setSelectedFy(Number(e.target.value))}
-                  className="bg-white border border-gray-300 rounded px-2.5 py-1 text-sm font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="bg-surface border border-zinc-300 rounded px-2.5 py-1 text-sm font-semibold text-zinc-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   {years.map((y) => (
                     <option key={y} value={y}>

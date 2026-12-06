@@ -496,7 +496,7 @@ def run_ablation(
                         )
                         latency_s = round(time.perf_counter() - t0, 5)
 
-                        guard_res = verify_numbers(text, entries)
+                        guard_res = verify_numbers(text, ledger.entries)
                         n_verified = sum(1 for m in guard_res.mentions if m.status == "verified")
                         n_unverified = sum(1 for m in guard_res.mentions if m.status == "unverified")
                         unsup_rate = guard_res.unsupported_rate
@@ -542,7 +542,7 @@ def run_ablation(
                             text = resp.text
                             latency_s = round(resp.latency_s, 3)
 
-                            guard_res = verify_numbers(text, entries)
+                            guard_res = verify_numbers(text, ledger.entries)
                             n_verified = sum(1 for m in guard_res.mentions if m.status == "verified")
                             n_unverified = sum(1 for m in guard_res.mentions if m.status == "unverified")
                             unsup_rate = guard_res.unsupported_rate
@@ -588,7 +588,7 @@ def run_ablation(
                             text = resp.text
                             latency_s = round(resp.latency_s, 3)
 
-                            guard_res = verify_numbers(text, entries)
+                            guard_res = verify_numbers(text, ledger.entries)
                             n_verified = sum(1 for m in guard_res.mentions if m.status == "verified")
                             n_unverified = sum(1 for m in guard_res.mentions if m.status == "unverified")
                             unsup_rate = guard_res.unsupported_rate

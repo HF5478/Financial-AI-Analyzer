@@ -28,12 +28,12 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
   if (loading) {
     return (
       <div
-        className={`bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center ${className}`}
+        className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-12 text-center ${className}`}
         data-testid="redflags-loading"
       >
         <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin mx-auto mb-3" />
-        <h3 className="text-base font-semibold text-gray-900">Scanning Forensic Indicators</h3>
-        <p className="text-sm text-gray-500 mt-1">
+        <h3 className="text-base font-semibold tracking-tight text-zinc-900">Scanning Forensic Indicators</h3>
+        <p className="text-sm text-zinc-500 mt-1">
           Evaluating financial statement divergences, margin compression, and health distress signals...
         </p>
       </div>
@@ -60,14 +60,14 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
   if (!flags || flags.length === 0) {
     return (
       <div
-        className={`bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center ${className}`}
+        className={`bg-surface rounded-xl border border-zinc-200 shadow-card p-8 text-center ${className}`}
         data-testid="redflags-empty"
       >
         <div className="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600">
           <ShieldCheck className="w-6 h-6" />
         </div>
-        <h3 className="text-lg font-semibold text-gray-900">No Red Flags Detected</h3>
-        <p className="text-sm text-gray-500 max-w-md mx-auto mt-2">
+        <h3 className="text-lg font-semibold text-zinc-900">No Red Flags Detected</h3>
+        <p className="text-sm text-zinc-500 max-w-md mx-auto mt-2">
           No accounting divergences, inventory buildups, margin compression streaks, or distress signals were detected
           {fy ? ` for FY ${fy}` : ''}. Financial metrics align within healthy operational bounds.
         </p>
@@ -113,40 +113,40 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
   return (
     <div className={`space-y-6 ${className}`} data-testid="redflags-container">
       {/* Header and Summary Bar */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <div className="bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-5 h-5 text-rose-600" />
-              <h3 className="text-lg font-bold text-gray-900">
+              <h3 className="text-lg font-semibold text-zinc-900">
                 Red Flags & Risk Signals {fy ? `(FY ${fy})` : ''}
               </h3>
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-zinc-500 mt-1">
               Automated rule-based detection of accounting anomalies, growth imbalances, and solvency distress signals.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             {highCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
                 {highCount} High
               </span>
             )}
             {warningCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
                 {warningCount} Warning
               </span>
             )}
             {infoCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                 <span className="w-2 h-2 rounded-full bg-blue-500" />
                 {infoCount} Info
               </span>
             )}
-            <span className="text-xs font-medium text-gray-500 pl-1">
+            <span className="text-xs font-medium text-zinc-500 pl-1">
               ({flags.length} total)
             </span>
           </div>
@@ -166,28 +166,28 @@ export const RedFlags: React.FC<RedFlagsProps> = ({
           return (
             <div
               key={flag.id}
-              className={`bg-white rounded-xl border p-6 shadow-sm hover:shadow-md transition-shadow ${borderClass}`}
+              className={`bg-surface rounded-xl border p-6 shadow-card hover:shadow-pop transition-shadow ${borderClass}`}
               data-testid={`flag-card-${flag.id}`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2.5">
                     {renderBadge(flag.severity)}
-                    <h4 className="text-base font-semibold text-gray-900">{flag.title}</h4>
+                    <h4 className="text-base font-semibold tracking-tight text-zinc-900">{flag.title}</h4>
                   </div>
-                  <p className="text-sm text-gray-600 mt-2 leading-relaxed">
+                  <p className="text-sm text-zinc-600 mt-2 leading-relaxed">
                     {flag.description}
                   </p>
                 </div>
               </div>
 
               {flag.evidence_ids && flag.evidence_ids.length > 0 && (
-                <div className="mt-4 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-gray-500">Supporting Evidence:</span>
+                <div className="mt-4 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-zinc-500">Supporting Evidence:</span>
                   {flag.evidence_ids.map((evId) => (
                     <span
                       key={evId}
-                      className="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono bg-gray-100 text-gray-700 border border-gray-200"
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono bg-zinc-100 text-zinc-700 border border-zinc-200"
                       data-testid="evidence-chip"
                     >
                       {evId}

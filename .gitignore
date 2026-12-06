@@ -12,3 +12,9 @@ frontend/node_modules
 dist/
 
 *.tsbuildinfo
+
+# Loughran-McDonald dictionary: academic licence, not redistributed
+backend/resources/Loughran-McDonald_MasterDictionary_*.csv
+
+# Generated ML datasets
+backend/data/ml/

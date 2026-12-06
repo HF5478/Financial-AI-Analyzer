@@ -11,7 +11,8 @@ Per Section 5.1 and Task 13 of Financial AI Analyzer Design Document:
   6. altman_distress: Altman Z'' score < 1.10 (or label == "distress").
   7. beneish_manipulation: Beneish M score > -1.78 (or label == "possible_manipulator").
   8. liabilities_outpace_assets: Liabilities YoY % > Assets YoY % (with Liabilities YoY > 0).
-  9. tone_gap: Management net tone > 0.0 while revenue YoY % < 0 and gross margin YoY < 0.
+  9. tone_gap: Item 7 (MD&A) net tone > 0.0 while revenue YoY % < 0 and gross margin YoY < 0.
+     Skipped when Item 7 is unavailable (no words).
 - Safeguards: Missing or undefined data prevents flags from triggering without crashing.
 """
 
@@ -313,7 +314,8 @@ def detect_flags(
     # -------------------------------------------------------------------------
     z_val, z_lbl = _extract_score(scores, "altman_z2")
     if z_val is not None:
-        if z_val < 1.10 or z_lbl == "distress":
+        # "not_meaningful" (negative book equity) is never flagged as distress.
+        if z_lbl != "not_meaningful" and (z_val < 1.10 or z_lbl == "distress"):
             flags.append(
                 RedFlag(
                     id="altman_distress",
@@ -336,15 +338,23 @@ def detect_flags(
     m_val, m_lbl = _extract_score(scores, "beneish_m")
     if m_val is not None:
         if m_val > -1.78 or m_lbl == "possible_manipulator":
+            m_desc = (
+                f"Beneish M-Score of {m_val:.2f} in FY{fy} is above the −1.78 threshold, "
+                "indicating accounting distortions consistent with possible financial statement manipulation. "
+                "This is a screen, not a verdict."
+            )
+            m_sgi = getattr(scores.get("beneish_m"), "components", {}).get("SGI")
+            if m_sgi is not None and m_sgi > 1.20:
+                m_desc += (
+                    " High sales growth (SGI > 1.20) is a known false-positive driver "
+                    "(the model was fitted on 1982-1992 manipulators)."
+                )
             flags.append(
                 RedFlag(
                     id="beneish_manipulation",
                     severity="high",
                     title="Beneish M-Score Indicates Possible Manipulation",
-                    description=(
-                        f"Beneish M-Score of {m_val:.2f} in FY{fy} is above the −1.78 threshold, "
-                        "indicating accounting distortions consistent with possible financial statement manipulation."
-                    ),
+                    description=m_desc,
                     evidence_ids=[
                         f"beneish_m.FY{fy}",
                     ],
@@ -378,9 +388,14 @@ def detect_flags(
 
     # -------------------------------------------------------------------------
     # 9. Tone gap (Management tone divergence)
-    # Trigger: tone is provided, tone.net_tone > 0.0, revenue YoY % < 0, gross margin YoY < 0
+    # Trigger: Item 7 (MD&A) tone is available (words > 0), net_tone > 0.0,
+    #          revenue YoY % < 0, gross margin YoY < 0.
+    # The tone argument must be the Item 7 ToneResult only; Item 1A is never used here.
     # -------------------------------------------------------------------------
-    if tone is not None:
+    words_val = getattr(tone, "words", None) if tone is not None else None
+    if tone is not None and words_val is None and isinstance(tone, dict):
+        words_val = tone.get("words")
+    if tone is not None and words_val != 0:
         net_tone_val = getattr(tone, "net_tone", None)
         if net_tone_val is None and isinstance(tone, dict):
             net_tone_val = tone.get("net_tone")

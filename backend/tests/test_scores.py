@@ -569,8 +569,13 @@ def test_compute_scores_dict_structure() -> None:
     }
 
     scores = compute_scores(facts, 2024)
-    assert set(scores.keys()) == {"altman_z2", "piotroski_f", "beneish_m"}
+    assert set(scores.keys()) == {"altman_z2", "piotroski_f", "beneish_m", "dechow_f"}
+    # Dechow needs extra items and FY-1 data that this minimal fixture lacks.
+    assert isinstance(scores["dechow_f"], ScoreResult)
+    assert scores["dechow_f"].status == "missing_input"
     for k, v in scores.items():
+        if k == "dechow_f":
+            continue
         assert isinstance(v, ScoreResult)
         assert v.status == "ok"
         assert v.value is not None
@@ -603,3 +608,177 @@ def test_scores_with_real_aapl_facts(aapl_facts: dict[str, Any]) -> None:
     assert beneish.status == "ok"
     assert beneish.value is not None
     assert beneish.label in ("possible_manipulator", "non_manipulator")
+
+
+# ============================================================================
+# Piotroski (2000) alignment, Altman not_meaningful, Beneish SGI caveat
+# ============================================================================
+
+
+def _pio_year(ni, ta, rev, ltd=None, ocf=20.0, ca=40.0, cl=20.0, so=1000.0, gp=None):
+    d = {
+        "net_income": ni,
+        "total_assets": ta,
+        "operating_cash_flow": ocf,
+        "current_assets": ca,
+        "current_liabilities": cl,
+        "shares_outstanding": so,
+        "revenue": rev,
+        "gross_profit": gp if gp is not None else rev * 0.5,
+    }
+    if ltd is not None:
+        d["long_term_debt"] = ltd
+    return d
+
+
+def test_piotroski_uses_beginning_of_year_assets_for_roa() -> None:
+    """ROA_t = NI_t / TA_{t-1}; ROA_{t-1} = NI_{t-1} / TA_{t-2}."""
+    # End-of-year ROA: 10/200=0.05 (t) vs 9/100=0.09 (t-1) -> delta_roa would be 0.
+    # Beginning-of-year ROA: 10/100=0.10 (t) vs 9/150=0.06 (t-1) -> delta_roa is 1.
+    facts = {
+        2022: _pio_year(5.0, 150.0, 100.0),
+        2023: _pio_year(9.0, 100.0, 100.0),
+        2024: _pio_year(10.0, 200.0, 100.0),
+    }
+    res = piotroski_f(facts, 2024)
+    assert res.status == "ok"
+    assert res.components["roa"] == 1.0
+    assert res.components["delta_roa"] == 1.0
+    assert res.notes == []
+
+
+def test_piotroski_beginning_of_year_asset_turnover() -> None:
+    # rev/TA_{t-1}: 120/100=1.2 (t) vs 100/150=0.667 (t-1) -> 1
+    # End-of-year would be 120/200=0.6 vs 100/100=1.0 -> 0
+    facts = {
+        2022: _pio_year(5.0, 150.0, 100.0),
+        2023: _pio_year(9.0, 100.0, 100.0),
+        2024: _pio_year(10.0, 200.0, 120.0),
+    }
+    res = piotroski_f(facts, 2024)
+    assert res.components["delta_asset_turnover"] == 1.0
+
+
+def test_piotroski_leverage_strict_decrease_and_average_assets() -> None:
+    # t: 30 / avg(200,100)=150 -> 0.20 ; t-1: 30 / avg(100,100)=100 -> 0.30 -> decreased
+    facts = {
+        2022: _pio_year(5.0, 100.0, 100.0, ltd=30.0),
+        2023: _pio_year(9.0, 100.0, 100.0, ltd=30.0),
+        2024: _pio_year(10.0, 200.0, 100.0, ltd=30.0),
+    }
+    assert piotroski_f(facts, 2024).components["delta_leverage"] == 1.0
+
+    # Equal leverage is NOT a strict decrease: 30/100 == 30/100
+    facts[2024] = _pio_year(10.0, 100.0, 100.0, ltd=30.0)
+    assert piotroski_f(facts, 2024).components["delta_leverage"] == 0.0
+
+    # Increase -> 0
+    facts[2024] = _pio_year(10.0, 100.0, 100.0, ltd=40.0)
+    assert piotroski_f(facts, 2024).components["delta_leverage"] == 0.0
+
+
+def test_piotroski_leverage_zero_debt_exception() -> None:
+    # Zero debt in both years (missing or explicit) -> signal 1
+    facts = {
+        2022: _pio_year(5.0, 100.0, 100.0),
+        2023: _pio_year(9.0, 100.0, 100.0, ltd=0.0),
+        2024: _pio_year(10.0, 100.0, 100.0),
+    }
+    assert piotroski_f(facts, 2024).components["delta_leverage"] == 1.0
+
+    # Debt appears this year only -> leverage increased -> 0
+    facts[2024] = _pio_year(10.0, 100.0, 100.0, ltd=5.0)
+    assert piotroski_f(facts, 2024).components["delta_leverage"] == 0.0
+
+
+def test_piotroski_two_year_fallback_records_note() -> None:
+    facts = {
+        2023: _pio_year(9.0, 100.0, 100.0),
+        2024: _pio_year(10.0, 200.0, 100.0),
+    }
+    res = piotroski_f(facts, 2024)
+    assert res.status == "ok"
+    assert res.value is not None
+    assert len(res.notes) == 1
+    assert "FY2022" in res.notes[0]
+    assert res.to_dict()["notes"] == res.notes
+    # Old end-of-year behaviour: ROA 10/200=0.05 < 9/100=0.09
+    assert res.components["delta_roa"] == 0.0
+
+
+def test_altman_negative_equity_is_not_meaningful() -> None:
+    facts = {
+        2024: {
+            "total_assets": 50000.0,
+            "current_assets": 5000.0,
+            "current_liabilities": 4000.0,
+            "total_liabilities": 53000.0,
+            "equity": -3000.0,
+            "retained_earnings": 40000.0,
+            "operating_income": 12000.0,
+        }
+    }
+    res = altman_z2(facts, 2024)
+    assert res.status == "ok"
+    assert res.value is not None
+    assert res.label == "not_meaningful"
+    assert res.components["X4"] < 0
+    assert len(res.notes) == 1 and "equity" in res.notes[0].lower()
+
+
+def test_altman_positive_equity_has_no_notes() -> None:
+    facts = {
+        2024: {
+            "total_assets": 1000.0,
+            "current_assets": 500.0,
+            "current_liabilities": 100.0,
+            "total_liabilities": 400.0,
+            "equity": 600.0,
+            "retained_earnings": 300.0,
+            "operating_income": 150.0,
+        }
+    }
+    res = altman_z2(facts, 2024)
+    assert res.label == "safe"
+    assert res.notes == []
+
+
+def test_beneish_high_sgi_note_when_flagged() -> None:
+    base = {
+        "receivables": 10.0,
+        "cost_of_revenue": 60.0,
+        "current_assets": 40.0,
+        "ppe_net": 30.0,
+        "total_assets": 100.0,
+        "d_and_a": 10.0,
+        "sga": 20.0,
+        "total_liabilities": 50.0,
+    }
+    facts = {
+        2023: {**base, "revenue": 100.0, "net_income": 15.0, "operating_cash_flow": 15.0},
+        2024: {
+            **base,
+            "revenue": 150.0,
+            "cost_of_revenue": 90.0,
+            "receivables": 15.0,
+            "sga": 30.0,
+            "net_income": 40.0,
+            "operating_cash_flow": 0.0,
+        },
+    }
+    res = beneish_m(facts, 2024)
+    assert res.label == "possible_manipulator"
+    assert res.components["SGI"] > 1.20
+    assert len(res.notes) == 1
+    assert "false-positive" in res.notes[0]
+    assert "not a verdict" in res.notes[0]
+
+
+def test_beneish_no_note_when_not_flagged() -> None:
+    base = {
+        "receivables": 10.0, "cost_of_revenue": 60.0, "current_assets": 40.0,
+        "ppe_net": 30.0, "total_assets": 100.0, "d_and_a": 10.0, "sga": 20.0,
+        "total_liabilities": 50.0, "net_income": 15.0, "operating_cash_flow": 15.0,
+    }
+    facts = {2023: {**base, "revenue": 100.0}, 2024: {**base, "revenue": 100.0}}
+    assert beneish_m(facts, 2024).notes == []

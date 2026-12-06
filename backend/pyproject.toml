@@ -15,6 +15,9 @@ dependencies = [
     "pytest>=8.0.0",
     "respx>=0.21.0",
     "numpy>=2.5.4",
+    "yfinance>=1.8.0",
+    "scikit-learn>=1.9.1",
+    "joblib>=1.6.0",
 ]
 
 [build-system]
@@ -25,5 +28,6 @@ build-backend = "hatchling.build"
 packages = ["src/fin_analyzer"]
 
 [tool.pytest.ini_options]
+markers = ["official_lm: uses the official LM master CSV loader"]
 testpaths = ["tests"]
 pythonpath = ["src", "../experiments"]

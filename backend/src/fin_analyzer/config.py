@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     writer_model_api: str = "deepseek/deepseek-v4.1-flash"
     judge_model: str | None = None
     judge_enabled: bool = True
+    agent_model: str = "deepseek/deepseek-v4.1-flash-1017"
+    tavily_api_key: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

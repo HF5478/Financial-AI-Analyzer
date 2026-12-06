@@ -545,3 +545,34 @@ def test_flag_evidence_ids_exist_in_ledger():
     for flag in flags:
         expected_flag_id = f"{flag.id}.FY2024"
         assert expected_flag_id in slice_ids, f"Flag entry '{expected_flag_id}' not found in flags slice"
+
+
+def test_altman_not_meaningful_does_not_fire_distress():
+    facts = {2024: {}}
+    scores = {
+        "altman_z2": ScoreResult(
+            name="altman_z2", value=-0.5, label="not_meaningful", components={}, status="ok"
+        ),
+    }
+    flags = detect_flags(facts, {}, scores, 2024)
+    assert "altman_distress" not in [f.id for f in flags]
+
+
+def test_beneish_flag_high_sgi_caveat_and_screen_wording():
+    scores = {
+        "beneish_m": ScoreResult(
+            name="beneish_m", value=-1.0, label="possible_manipulator",
+            components={"SGI": 1.5}, status="ok",
+        ),
+    }
+    flag = next(f for f in detect_flags({2024: {}}, {}, scores, 2024) if f.id == "beneish_manipulation")
+    assert "screen, not a verdict" in flag.description
+    assert "false-positive" in flag.description
+
+    scores["beneish_m"] = ScoreResult(
+        name="beneish_m", value=-1.0, label="possible_manipulator",
+        components={"SGI": 1.05}, status="ok",
+    )
+    flag = next(f for f in detect_flags({2024: {}}, {}, scores, 2024) if f.id == "beneish_manipulation")
+    assert "screen, not a verdict" in flag.description
+    assert "false-positive" not in flag.description

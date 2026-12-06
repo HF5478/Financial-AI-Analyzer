@@ -63,7 +63,6 @@ describe('Adversarial Test Suite: Task 14 Peer Benchmarking & Percentiles', () =
           gross_margin: { value: 46.2, peer_median: 38.5, percentile: 78.0, n: 12 },
           current_ratio: { value: 1.05, peer_median: 1.25, percentile: 35.0, n: 12 },
         },
-        tone: null,
       };
 
       globalThis.fetch = vi.fn().mockResolvedValue({
@@ -137,7 +136,6 @@ describe('Adversarial Test Suite: Task 14 Peer Benchmarking & Percentiles', () =
         scores: {},
         flags: [],
         peers: {},
-        tone: null,
       };
 
       globalThis.fetch = vi.fn().mockResolvedValue({
@@ -165,7 +163,6 @@ describe('Adversarial Test Suite: Task 14 Peer Benchmarking & Percentiles', () =
           scores: {},
           flags: [],
           peers: mockPeers,
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -188,7 +185,6 @@ describe('Adversarial Test Suite: Task 14 Peer Benchmarking & Percentiles', () =
           scores: {},
           flags: [],
           peers: mockPeers,
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -212,7 +208,6 @@ describe('Adversarial Test Suite: Task 14 Peer Benchmarking & Percentiles', () =
           scores: {},
           flags: [],
           peers: mockPeers,
-          tone: null,
         }),
       } as unknown as Response);
 
@@ -395,7 +390,6 @@ describe('Adversarial Test Suite: Task 14 Peer Benchmarking & Percentiles', () =
         peers: {
           gross_margin: { value: 46.2, peer_median: 41.5, percentile: 75.0, n: 8 },
         },
-        tone: null,
       });
 
       render(
@@ -441,7 +435,6 @@ describe('Adversarial Test Suite: Task 14 Peer Benchmarking & Percentiles', () =
         peers: {
           current_ratio: { value: 1.45, peer_median: 1.20, percentile: 60.0, n: 8 },
         },
-        tone: null,
       });
 
       render(

@@ -22,6 +22,10 @@ DEFAULT_OUTPUT_PATH = DEFAULT_RESOURCES_DIR / "coverage_list.csv"
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_SUBMISSION_URL_TEMPLATE = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 
+# Tickers whose entry in company_tickers.json points to a new holding company with no 10-K
+# history; the operating registrant that files the 10-K is used instead.
+CIK_OVERRIDES: dict[str, int] = {"XOM": 34088}
+
 
 def fetch_ticker_to_cik(client: SecClient) -> dict[str, int]:
     """Fetch ticker to CIK mapping from SEC EDGAR."""
@@ -41,6 +45,7 @@ def fetch_ticker_to_cik(client: SecClient) -> dict[str, int]:
         if "." in raw_ticker:
             mapping[raw_ticker.replace(".", "-")] = cik
 
+    mapping.update(CIK_OVERRIDES)
     logger.info("Loaded %d ticker-to-CIK entries", len(mapping))
     return mapping
 

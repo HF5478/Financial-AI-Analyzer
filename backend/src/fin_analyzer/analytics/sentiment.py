@@ -255,7 +255,48 @@ def load_lm_dictionary(path: Path | str | None = None) -> LMDictionary:
                     return LMDictionary(positive=pos, negative=neg, uncertainty=unc)
             except Exception:
                 pass
-    return _DEFAULT_LM_DICTIONARY
+        return _DEFAULT_LM_DICTIONARY
+    official = _load_official_master_csv()
+    return official if official is not None else _DEFAULT_LM_DICTIONARY
+
+
+_RESOURCES_DIR = Path(__file__).resolve().parents[3] / "resources"
+_OFFICIAL_CACHE: list[LMDictionary | None] = []
+
+
+def _load_official_master_csv() -> LMDictionary | None:
+    """Load the official Loughran-McDonald Master Dictionary CSV if present in resources/.
+
+    The file is free for academic use but not redistributed, so it is git-ignored.
+    A word belongs to a category when its column holds a non-zero value (the year added).
+    """
+    if _OFFICIAL_CACHE:
+        return _OFFICIAL_CACHE[0]
+    result: LMDictionary | None = None
+    files = sorted(_RESOURCES_DIR.glob("Loughran-McDonald_MasterDictionary_*.csv"))
+    if files:
+        import csv
+
+        pos: list[str] = []
+        neg: list[str] = []
+        unc: list[str] = []
+        try:
+            with files[-1].open(encoding="utf-8", newline="") as f:
+                for row in csv.DictReader(f):
+                    w = (row.get("Word") or "").strip().upper()
+                    if not w:
+                        continue
+                    if (row.get("Positive") or "0").strip() not in ("", "0"):
+                        pos.append(w)
+                    if (row.get("Negative") or "0").strip() not in ("", "0"):
+                        neg.append(w)
+                    if (row.get("Uncertainty") or "0").strip() not in ("", "0"):
+                        unc.append(w)
+            result = LMDictionary(positive=pos, negative=neg, uncertainty=unc)
+        except Exception:
+            result = None
+    _OFFICIAL_CACHE.append(result)
+    return result
 
 
 def tone(text: str, d: LMDictionary) -> ToneResult:
@@ -310,3 +351,32 @@ def tone(text: str, d: LMDictionary) -> ToneResult:
         net_tone=net_tone,
         uncertainty_share=unc_share,
     )
+
+
+def section_tone(text: str, d: LMDictionary) -> ToneResult:
+    """Loughran-McDonald tone of a single 10-K section (used for Item 7 MD&A).
+
+    Alias of :func:`tone`. Empty text yields words == 0 and net_tone None, which callers
+    must present as "unavailable", never as a neutral 0.
+    """
+    return tone(text, d)
+
+
+def risk_intensity(text: str, d: LMDictionary) -> dict[str, Any]:
+    """Negative and uncertainty word intensity per 1,000 words of Item 1A (risk factors).
+
+    Returns
+    -------
+    dict
+        {"negative_per_1k": float | None, "uncertainty_per_1k": float | None, "words": int}
+        Both rates are None when the section has no words.
+    """
+    res = tone(text, d)
+    if res.words == 0:
+        return {"negative_per_1k": None, "uncertainty_per_1k": None, "words": 0}
+    scale = 1000.0 / res.words
+    return {
+        "negative_per_1k": res.negative * scale,
+        "uncertainty_per_1k": res.uncertainty * scale,
+        "words": res.words,
+    }

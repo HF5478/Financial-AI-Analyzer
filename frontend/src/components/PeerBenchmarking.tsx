@@ -193,11 +193,11 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
     return (
       <div
         data-testid="peers-loading"
-        className="p-12 text-center bg-white rounded-xl border border-gray-200 shadow-sm"
+        className="p-12 text-center bg-surface rounded-xl border border-zinc-200 shadow-card"
       >
         <RefreshCw className="w-8 h-8 animate-spin text-indigo-600 mx-auto mb-3" />
-        <p className="text-sm font-semibold text-gray-800">Calculating Peer Benchmarking &amp; Percentiles...</p>
-        <p className="text-xs text-gray-500 mt-1">Cross-referencing industry cohort SIC group and distributions</p>
+        <p className="text-sm font-semibold text-zinc-800">Calculating Peer Benchmarking &amp; Percentiles...</p>
+        <p className="text-xs text-zinc-500 mt-1">Cross-referencing industry cohort SIC group and distributions</p>
       </div>
     );
   }
@@ -222,11 +222,11 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
     return (
       <div
         data-testid="peers-empty"
-        className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center"
+        className="bg-surface rounded-xl border border-zinc-200 shadow-card p-12 text-center"
       >
-        <Users className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-        <h3 className="text-lg font-semibold text-gray-900">No Peer Benchmarking Available</h3>
-        <p className="text-sm text-gray-500 max-w-md mx-auto mt-2">
+        <Users className="w-12 h-12 text-zinc-500 mx-auto mb-3" />
+        <h3 className="text-lg font-semibold text-zinc-900">No Peer Benchmarking Available</h3>
+        <p className="text-sm text-zinc-500 max-w-md mx-auto mt-2">
           No peer benchmarking or cohort percentile data was found for this company and period.
         </p>
       </div>
@@ -252,7 +252,7 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
   });
 
   const getPercentileColor = (pct: number | null) => {
-    if (pct === null || isNaN(pct)) return { bg: 'bg-gray-200', text: 'text-gray-500', bar: 'bg-gray-400' };
+    if (pct === null || isNaN(pct)) return { bg: 'bg-zinc-200', text: 'text-zinc-500', bar: 'bg-zinc-400' };
     if (pct >= 75) return { bg: 'bg-emerald-50 text-emerald-800 border-emerald-200', text: 'text-emerald-700', bar: 'bg-emerald-500' };
     if (pct >= 50) return { bg: 'bg-indigo-50 text-indigo-800 border-indigo-200', text: 'text-indigo-700', bar: 'bg-indigo-500' };
     if (pct >= 25) return { bg: 'bg-amber-50 text-amber-800 border-amber-200', text: 'text-amber-700', bar: 'bg-amber-500' };
@@ -270,16 +270,16 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
   return (
     <div className={`space-y-6 ${className}`}>
       {/* Header Banner */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <div className="bg-surface rounded-xl border border-zinc-200 shadow-card p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-lg font-semibold text-zinc-900">
                 Industry Peer Benchmarking {fy ? `(FY ${fy})` : ''}
               </h2>
             </div>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-zinc-500 mt-1">
               Cross-sectional percentile ranking and median comparisons across peer companies sharing the same SIC industry group.
             </p>
           </div>
@@ -292,7 +292,7 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
         </div>
 
         {/* Filters */}
-        <div className="mt-6 flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-100">
+        <div className="mt-6 flex flex-col sm:flex-row gap-3 pt-4 border-t border-zinc-100">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
             {categories.map((cat) => (
               <button
@@ -301,7 +301,7 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize whitespace-nowrap transition-colors ${
                   selectedCategory.toLowerCase() === cat.toLowerCase()
                     ? 'bg-indigo-600 text-white font-semibold'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
                 }`}
               >
                 {cat}
@@ -314,21 +314,21 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
               placeholder="Search ratios..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="text-xs px-3 py-1.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 w-full sm:w-48"
+              className="text-xs px-3 py-1.5 border border-zinc-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 w-full sm:w-48"
             />
           </div>
         </div>
       </div>
 
       {/* Benchmarking Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-surface rounded-xl border border-zinc-200 shadow-card overflow-hidden">
         <div className="overflow-x-auto">
           <table
             data-testid="peer-benchmarking-table"
             className="w-full text-left border-collapse"
           >
             <thead>
-              <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+              <tr className="bg-zinc-50 border-b border-zinc-200 text-xs font-semibold text-zinc-600 uppercase tracking-wider">
                 <th className="py-3.5 px-4">Financial Ratio</th>
                 <th className="py-3.5 px-4 text-right">
                   {ticker ? `${ticker.toUpperCase()} Value` : 'Company Value'}
@@ -339,10 +339,10 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
                 <th className="py-3.5 px-4 text-right">Position</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-sm">
+            <tbody className="divide-y divide-zinc-100 text-sm">
               {filteredKeys.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-gray-500 text-sm">
+                  <td colSpan={6} className="py-8 text-center text-zinc-500 text-sm">
                     No ratios match the selected filter.
                   </td>
                 </tr>
@@ -363,13 +363,13 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
                     <tr
                       key={key}
                       data-testid={`peer-stat-${key}`}
-                      className="hover:bg-gray-50/75 transition-colors"
+                      className="hover:bg-zinc-50/75 transition-colors"
                     >
                       {/* Ratio Name & Category */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-gray-900">{meta.label}</div>
-                        <div className="text-xs text-gray-500 flex items-center gap-2 mt-0.5">
-                          <span className="inline-block px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 font-medium text-[10px] uppercase tracking-wide">
+                        <div className="font-semibold text-zinc-900">{meta.label}</div>
+                        <div className="text-xs text-zinc-500 flex items-center gap-2 mt-0.5">
+                          <span className="inline-block px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 font-medium text-[10px] uppercase tracking-wide">
                             {meta.category}
                           </span>
                           {meta.description && (
@@ -379,12 +379,12 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
                       </td>
 
                       {/* Target Company Value */}
-                      <td className="py-3.5 px-4 text-right font-semibold text-gray-900">
+                      <td className="py-3.5 px-4 text-right font-semibold text-zinc-900">
                         {formatValueWithUnit(stat.value, meta.unit)}
                       </td>
 
                       {/* Peer Median */}
-                      <td className="py-3.5 px-4 text-right text-gray-700">
+                      <td className="py-3.5 px-4 text-right text-zinc-700">
                         {formatValueWithUnit(stat.peer_median, meta.unit)}
                       </td>
 
@@ -395,17 +395,17 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
                             <span className={colors.text}>
                               {pctVal !== null ? `${pctVal.toFixed(1)}th percentile` : 'N/A'}
                             </span>
-                            <span className="text-gray-400 font-normal text-[11px]">
+                            <span className="text-zinc-500 font-normal text-[11px]">
                               Median = 50%
                             </span>
                           </div>
                           {/* Progress Bar Container */}
                           <div
                             data-testid={`percentile-bar-${key}`}
-                            className="relative w-full h-2.5 bg-gray-100 rounded-full overflow-hidden"
+                            className="relative w-full h-2.5 bg-zinc-100 rounded-full overflow-hidden"
                           >
                             {/* Median tick line */}
-                            <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-gray-300 z-10" />
+                            <div className="absolute top-0 bottom-0 left-1/2 w-0.5 bg-zinc-300 z-10" />
                             {/* Filled Bar */}
                             {pctVal !== null && (
                               <div
@@ -420,7 +420,7 @@ export const PeerBenchmarking: React.FC<PeerBenchmarkingProps> = ({
 
                       {/* Cohort Size n */}
                       <td className="py-3.5 px-4 text-center">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-100 text-zinc-700">
                           n = {stat.n}
                         </span>
                       </td>
