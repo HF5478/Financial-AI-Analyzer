@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E6 LLM comparison (Kim et al. style): can an LLM predict EPS direction from anonymised statements?
+"""E4 LLM comparison (Kim et al. style): can an LLM predict EPS direction from anonymised statements?
 
 Single command (from the repo root or backend/):
 
@@ -7,13 +7,13 @@ Single command (from the repo root or backend/):
 
 * Backend detection (insight/llm.py): OPENROUTER_API_KEY in backend/.env -> OpenRouter; otherwise LM Studio at
   LMSTUDIO_BASE_URL if reachable. If neither is available the script writes
-  experiments/results/E6_llm_summary.json with status "not_run" and exits 0. Nothing is simulated.
-* Sample: stratified by (test year, label), fixed seed, drawn from experiments/results/E6_predictions.csv, so the
+  experiments/results/E4_llm_summary.json with status "not_run" and exits 0. Nothing is simulated.
+* Sample: stratified by (test year, label), fixed seed, drawn from experiments/results/E4_predictions.csv, so the
   trained models and baselines are scored on exactly the same rows.
 * Prompt: anonymised, standardised statements for t, t-1, t-2 (no ticker/name/calendar years), chain-of-thought,
   then final JSON {"direction": "increase"|"decrease", "magnitude": "small|moderate|large", "confidence": 0-1}.
 * Raw responses are appended to experiments/results/raw/llm_earnings.jsonl (resumable: finished rows are skipped).
-* After a run the E6 markdown report is regenerated (scripts/train_earnings_model.py --report-only).
+* After a run the E4 markdown report is regenerated (scripts/train_earnings_model.py --report-only).
 """
 
 from __future__ import annotations
@@ -160,7 +160,7 @@ def summarise(sample: pd.DataFrame, parsed: dict[tuple[str, int], dict], model: 
 
 def write_summary(summary: dict) -> None:
     RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "E6_llm_summary.json").write_text(json.dumps(summary, indent=1))
+    (RESULTS / "E4_llm_summary.json").write_text(json.dumps(summary, indent=1))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
                            cwd=BACKEND, check=False)
         return 0
 
-    pred = pd.read_csv(RESULTS / "E6_predictions.csv")
+    pred = pd.read_csv(RESULTS / "E4_predictions.csv")
     panel = pd.read_csv(BACKEND / "data" / "ml" / "panel.csv")
     sample = stratified_sample(pred, args.n, args.seed)
     raw_path = RESULTS / "raw" / "llm_earnings.jsonl"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train and evaluate Model A (earnings direction), write artefacts, predictions and the E6 report.
+"""Train and evaluate Model A (earnings direction), write artefacts, predictions and the E4 report.
 
     cd backend && uv run python scripts/train_earnings_model.py            # full run
     cd backend && uv run python scripts/train_earnings_model.py --report-only   # rebuild markdown from saved
@@ -7,7 +7,7 @@
 
 Inputs : backend/data/ml/{earnings,earnings_live}.csv (rebuild with scripts/build_ml_datasets.py)
 Outputs: backend/models/earnings_model.joblib, cache key ``ml_predictions_v1`` ("earnings" section, merged),
-         experiments/results/E6_earnings_direction.md, E6_predictions.csv, E6_metrics.json
+         experiments/results/E4_earnings_direction.md, E4_predictions.csv, E4_metrics.json
 """
 
 from __future__ import annotations
@@ -215,7 +215,7 @@ def write_report(res: dict, extra: dict, path: Path) -> None:
     ref = cfg["best_baseline"]
     L: list[str] = []
     A = L.append
-    A("# E6 - Earnings direction (Model A): trained models vs baselines vs LLM\n")
+    A("# E4 - Earnings direction (Model A): trained models vs baselines vs LLM\n")
     A(f"Generated {extra['trained_at']} by `backend/scripts/train_earnings_model.py` "
       f"(model version `{extra['model_version']}`). All numbers are out-of-sample walk-forward results.\n")
     A("## Setup\n")
@@ -291,7 +291,7 @@ def write_report(res: dict, extra: dict, path: Path) -> None:
     A("|---|" + "---|" * len(years))
     for k in KINDS + ["last", "pio"]:
         A(f"| {system_label(k)} | " + " | ".join(num(cfg["per_year"][y][k]["auc"], 2) for y in years) + " |")
-    A("\nBalanced accuracy, F1 and Brier per year are in `E6_metrics.json`.\n")
+    A("\nBalanced accuracy, F1 and Brier per year are in `E4_metrics.json`.\n")
 
     A("## Sensitivity (pooled)\n")
     A("| Configuration | System | Accuracy | AUC | Brier |")
@@ -349,10 +349,10 @@ def write_report(res: dict, extra: dict, path: Path) -> None:
         A(f"**Not run: {reason}.** No numbers are simulated. The harness is ready: "
           "`cd backend && uv run python ../experiments/run_llm_earnings.py` (needs `OPENROUTER_API_KEY` in "
           "`backend/.env`, or LM Studio serving at `LMSTUDIO_BASE_URL`; add `--backend openrouter|local` to "
-          "force one). It draws a stratified sample of 200 test rows (seed 0) from `E6_predictions.csv`, sends "
+          "force one). It draws a stratified sample of 200 test rows (seed 0) from `E4_predictions.csv`, sends "
           "anonymised standardised statements (relative year labels t, t-1, t-2, no names), asks for "
           "chain-of-thought then JSON `{direction, magnitude, confidence}`, saves raw responses to "
-          "`experiments/results/raw/llm_earnings.jsonl`, writes `E6_llm_summary.json` and regenerates this "
+          "`experiments/results/raw/llm_earnings.jsonl`, writes `E4_llm_summary.json` and regenerates this "
           "report.\n")
     else:
         A(f"Model `{llm['model']}` ({llm['backend']}), n = {llm['n']} stratified test rows "
@@ -399,8 +399,8 @@ def write_report(res: dict, extra: dict, path: Path) -> None:
     A("- Experimental model; not investment advice.\n")
     A(AUDIT_SECTION)
     A("## Files\n")
-    A("- `experiments/results/E6_predictions.csv` per-row out-of-sample probabilities and baselines (all "
-      "configurations), `experiments/results/E6_metrics.json` all numbers, "
+    A("- `experiments/results/E4_predictions.csv` per-row out-of-sample probabilities and baselines (all "
+      "configurations), `experiments/results/E4_metrics.json` all numbers, "
       "`backend/models/earnings_model.joblib`.")
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
 
@@ -414,18 +414,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model-path", default=str(MODEL_PATH))
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--no-cache-write", action="store_true")
-    ap.add_argument("--report-only", action="store_true", help="rebuild the markdown from E6_metrics.json")
+    ap.add_argument("--report-only", action="store_true", help="rebuild the markdown from E4_metrics.json")
     args = ap.parse_args(argv)
     results_dir = Path(args.results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
-    metrics_path = results_dir / "E6_metrics.json"
-    llm_path = results_dir / "E6_llm_summary.json"
+    metrics_path = results_dir / "E4_metrics.json"
+    llm_path = results_dir / "E4_llm_summary.json"
     llm = json.loads(llm_path.read_text()) if llm_path.exists() else None
 
     if args.report_only:
         saved = json.loads(metrics_path.read_text())
         saved["extra"]["llm"] = llm
-        write_report(saved["res"], saved["extra"], results_dir / "E6_earnings_direction.md")
+        write_report(saved["res"], saved["extra"], results_dir / "E4_earnings_direction.md")
         print("report rebuilt")
         return 0
 
@@ -499,7 +499,7 @@ def main(argv: list[str] | None = None) -> int:
             for k in ("maj", "last", "pio"):
                 pred[f"base_{k}_score"] = b.loc[pred.index, f"{k}_score"]
                 pred[f"base_{k}_pred"] = b.loc[pred.index, f"{k}_pred"]
-    pred.to_csv(results_dir / "E6_predictions.csv", index=False)
+    pred.to_csv(results_dir / "E4_predictions.csv", index=False)
 
     extra = {
         "trained_at": trained_at, "model_version": version, "n_labeled": int(len(labeled)),
@@ -516,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
         extra["coefs"] = [(f, float(v)) for f, v in top.items()]
     metrics_path.write_text(json.dumps(_nan_to_none({"res": res, "extra": extra}), indent=1))
     saved = json.loads(metrics_path.read_text())
-    write_report(saved["res"], saved["extra"], results_dir / "E6_earnings_direction.md")
+    write_report(saved["res"], saved["extra"], results_dir / "E4_earnings_direction.md")
 
     if not args.no_cache_write:
         write_predictions_cache(section, Path(args.cache_db or get_settings().cache_db))
