@@ -193,9 +193,9 @@ def piotroski_f(facts: AnnualFacts | Mapping[int, Any], fy: int) -> ScoreResult:
     recorded in ``ScoreResult.notes``.
 
     Labels:
-        >= 7: "strong"
-        4-6:  "moderate"
-        <= 3: "weak"
+        >= 8: "strong"
+        2-7:  "moderate"
+        <= 1: "weak"
     """
     empty_components = {
         "roa": None,

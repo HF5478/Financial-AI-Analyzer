@@ -1,4 +1,4 @@
-# E6 - Earnings direction (Model A): trained models vs baselines vs LLM
+# E4 - Earnings direction (Model A): trained models vs baselines vs LLM
 
 Generated 2026-12-01T09:44:48Z by `backend/scripts/train_earnings_model.py` (model version `earnings-v1-hgb-2026-12-01`). All numbers are out-of-sample walk-forward results.
 
@@ -64,7 +64,7 @@ AUC:
 | Same as last year (EPS_t > EPS_t-1) | 0.44 | 0.36 | 0.46 | 0.51 | 0.40 | 0.45 | 0.45 | 0.49 | 0.51 |
 | Piotroski F >= 5 | 0.47 | 0.48 | 0.49 | 0.53 | 0.41 | 0.50 | 0.45 | 0.54 | 0.48 |
 
-Balanced accuracy, F1 and Brier per year are in `E6_metrics.json`.
+Balanced accuracy, F1 and Brier per year are in `E4_metrics.json`.
 
 ## Sensitivity (pooled)
 
@@ -141,7 +141,7 @@ Mean drop in test-fold AUC when a feature is shuffled (5 repeats, averaged over 
 
 ## LLM comparison (Kim et al. style)
 
-**Not run: no LLM backend configured (openrouter: OpenRouter API key not configured; LM Studio not reachable at http://localhost:1234/v1).** No numbers are simulated. The harness is ready: `cd backend && uv run python ../experiments/run_llm_earnings.py` (needs `OPENROUTER_API_KEY` in `backend/.env`, or LM Studio serving at `LMSTUDIO_BASE_URL`; add `--backend openrouter|local` to force one). It draws a stratified sample of 200 test rows (seed 0) from `E6_predictions.csv`, sends anonymised standardised statements (relative year labels t, t-1, t-2, no names), asks for chain-of-thought then JSON `{direction, magnitude, confidence}`, saves raw responses to `experiments/results/raw/llm_earnings.jsonl`, writes `E6_llm_summary.json` and regenerates this report.
+**Not run: no LLM backend configured (openrouter: OpenRouter API key not configured; LM Studio not reachable at http://localhost:1234/v1).** No numbers are simulated. The harness is ready: `cd backend && uv run python ../experiments/run_llm_earnings.py` (needs `OPENROUTER_API_KEY` in `backend/.env`, or LM Studio serving at `LMSTUDIO_BASE_URL`; add `--backend openrouter|local` to force one). It draws a stratified sample of 200 test rows (seed 0) from `E4_predictions.csv`, sends anonymised standardised statements (relative year labels t, t-1, t-2, no names), asks for chain-of-thought then JSON `{direction, magnitude, confidence}`, saves raw responses to `experiments/results/raw/llm_earnings.jsonl`, writes `E4_llm_summary.json` and regenerates this report.
 
 ## Final model and live predictions
 
@@ -191,4 +191,4 @@ An independent audit re-checked the leakage controls and the statistics in this 
 
 ## Files
 
-- `experiments/results/E6_predictions.csv` per-row out-of-sample probabilities and baselines (all configurations), `experiments/results/E6_metrics.json` all numbers, `backend/models/earnings_model.joblib`.
+- `experiments/results/E4_predictions.csv` per-row out-of-sample probabilities and baselines (all configurations), `experiments/results/E4_metrics.json` all numbers, `backend/models/earnings_model.joblib`.

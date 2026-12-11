@@ -18,3 +18,9 @@ backend/resources/Loughran-McDonald_MasterDictionary_*.csv
 
 # Generated ML datasets
 backend/data/ml/
+
+# Local/personal files
+.DS_Store
+~$*
+*.mov
+*.zip
