@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial AI Analyzer</title>
+<meta name="description" content="Grounded and verified LLM analysis of SEC filings.">
+<style>
+:root{--bg:#fbfbfa;--card:#fff;--ink:#17191c;--mute:#565c66;--line:#dfe1e5;--accent:#0b5cad;--soft:#eaf2fb;--ok:#146c36;--warn:#9a4d00;--code:#f1f2f4;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#101216;--card:#171a20;--ink:#e8eaee;--mute:#a4abb7;--line:#2c313b;--accent:#7db8f5;--soft:#17263a;--ok:#6fd695;--warn:#f0ac62;--code:#1d2128}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+main,header,footer{max-width:900px;margin:0 auto;padding:0 20px}
+header{padding-top:56px;padding-bottom:8px}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:1.45rem;margin:52px 0 12px}
+h3{font-size:1.05rem;margin:24px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--accent)}
+.tag{font-size:1.2rem;margin-bottom:4px}
+.mute,footer{color:var(--mute);font-size:.92rem}
+.btn{display:inline-block;margin:10px 12px 0 0;padding:9px 18px;border-radius:8px;border:1px solid var(--accent);text-decoration:none;font-weight:600}
+.btn.main{background:var(--accent);color:var(--bg)}
+.rule{border-left:4px solid var(--accent);background:var(--soft);padding:14px 18px;border-radius:0 8px 8px 0;margin:28px 0 0;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 6px}
+.card p{margin:0;font-size:.95rem}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:.9rem;margin-top:10px}
+.flow{display:flex;flex-direction:column;align-items:center}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.lane{display:flex;flex-direction:column;align-items:center}
+.lane .node:last-child{flex:0}
+.node{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:center}
+.node b{display:block}
+.node span{color:var(--mute);font-size:.87rem}
+.node.llm{border:2px dashed var(--accent)}
+.node.check{border:2px solid var(--ok)}
+.arrow{color:var(--mute);line-height:1;padding:6px 0;font-size:1.2rem}
+.join{width:100%;max-width:440px}
+.wide{display:flex;flex-direction:column;align-items:center;width:100%}
+.scroll{overflow-x:auto;margin:0 0 14px}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:var(--soft);font-weight:600}
+.note{border:1px solid var(--warn);border-radius:10px;padding:14px 18px}
+.note strong{color:var(--warn)}
+pre{background:var(--code);border-radius:8px;padding:14px;overflow-x:auto;font-size:.86rem;line-height:1.5}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px;font-size:.9em}
+pre code{padding:0;background:none;font-size:1em}
+footer{border-top:1px solid var(--line);margin-top:56px;padding-top:20px;padding-bottom:40px}
+@media (max-width:560px){table{font-size:.8rem}th,td{padding:6px 4px}td.n,th.n{white-space:normal}.note{padding:12px}.lanes{gap:8px}.node{padding:8px 6px;font-size:.9rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Financial AI Analyzer</h1>
+  <p class="tag">Grounded and verified LLM analysis of SEC filings.</p>
+  <p class="mute">AIN 4311 Special Topics in Artificial Intelligence Engineering, Bahçeşehir University, Fall 2026-27</p>
+  <a class="btn main" href="https://github.com/HF5478/Financial-AI-Analyzer">View on GitHub</a>
+  <a class="btn" href="#run">How to run it</a>
+</header>
+<main>
+  <p class="rule">Python computes every number, the LLM only writes the sentences around them, and a guard checks every number it wrote.</p>
+
+  <h2>What it does</h2>
+  <p>Large language models write fluent financial text, but they often state wrong numbers. Financial AI Analyzer is a web application for the 405 non-financial S&amp;P 500 companies. It reads their 10-K filings, writes an analyst-style report, and shows which numbers in that report are verified against the computed data.</p>
+
+  <h2>How the pipeline works</h2>
+  <figure aria-label="Pipeline: XBRL financial data and 10-K text feed an LLM writer, whose output is checked by a number guard and an LLM judge before it becomes the report.">
+    <div class="flow">
+      <div class="lanes">
+        <div class="lane">
+          <div class="node"><b>SEC EDGAR (XBRL)</b><span>company facts</span></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="node"><b>Concept map</b><span>33 standard line items</span></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="node"><b>Analytics</b><span>ratios, scores, flags, trends, peers</span></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="node"><b>Fact ledger</b><span>every allowed number</span></div>
+        </div>
+        <div class="lane">
+          <div class="node"><b>10-K text</b><span>Items 1A and 7</span></div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="node"><b>TF-IDF retrieval</b><span>excerpts cited as [E12]</span></div>
+        </div>
+      </div>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <div class="wide">
+        <div class="node join llm"><b>LLM writer</b><span>writes each section from its ledger slice and excerpts</span></div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="node join check"><b>Number guard</b><span>marks each number verified or unverified</span></div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="node join check"><b>LLM judge</b><span>labels claims supported, contradicted or not verifiable</span></div>
+        <div class="arrow" aria-hidden="true">↓</div>
+        <div class="node join"><b>Report</b><span>verified numbers in green, unverified in orange</span></div>
+      </div>
+    </div>
+    <figcaption>Dashed border: the text-generating model. Green border: the checks on what it wrote.</figcaption>
+  </figure>
+
+  <h2>Main features</h2>
+  <div class="grid">
+    <div class="card"><h3>Financial analytics</h3><p>XBRL facts from SEC EDGAR become ratios, trends, red flags and industry peer percentiles.</p></div>
+    <div class="card"><h3>Five published risk scores</h3><p>Altman Z'', Piotroski F, Beneish M, Dechow F and CHS.</p></div>
+    <div class="card"><h3>AI report</h3><p>Section-by-section analyst text with a number check and clickable citations to filing passages.</p></div>
+    <div class="card"><h3>AI Analyst</h3><p>A chat agent with 10 tools that answers with tables, charts and quotes built from the same data. Its prose goes through the number guard.</p></div>
+    <div class="card"><h3>Earnings-direction model</h3><p>Estimates whether next year's EPS will rise, tested walk-forward. Labelled experimental in the app.</p></div>
+    <div class="card"><h3>Web app</h3><p>React dashboard on a FastAPI backend: price charts, sector map, compare page, light and dark themes.</p></div>
+  </div>
+
+  <h2>Results</h2>
+
+  <h3>E1: data accuracy against printed filings</h3>
+  <p>The reference set has 160 values from 20 companies. 128 of them could be confirmed in the text of the rendered 10-K, and the pipeline matches <strong>128 of 128</strong>. The other 32 are mostly subtotals the company does not print, plus a few label-distance misses; all 8 values the pipeline reports as missing are in that group. <a href="https://github.com/HF5478/Financial-AI-Analyzer/blob/main/experiments/results/E1.md">Details</a></p>
+
+  <h3>E4: earnings direction, out of sample</h3>
+  <p>3,270 company-years, test years 2016 to 2024, each model trained only on fiscal years up to two before the test year.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>System</th><th class="n">Accuracy</th><th class="n">Balanced acc.</th><th class="n">AUC</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td>Gradient boosting (chosen model)</td><td class="n">68.1%</td><td class="n">58.8%</td><td class="n">0.658</td></tr>
+      <tr><td>Logistic regression</td><td class="n">66.0%</td><td class="n">56.5%</td><td class="n">0.646</td></tr>
+      <tr><td>Majority class (best simple baseline)</td><td class="n">63.6%</td><td class="n">50.0%</td><td class="n">0.508</td></tr>
+      <tr><td>Piotroski F ≥ 5</td><td class="n">61.3%</td><td class="n">49.6%</td><td class="n">0.481</td></tr>
+      <tr><td>Same as last year</td><td class="n">49.7%</td><td class="n">45.3%</td><td class="n">0.450</td></tr>
+    </tbody>
+  </table></div>
+  <p>The gain is modest (+4.5 points over the majority rule). The sample has survivorship bias, so the accuracy is an upper bound. The signal is not strong enough to trade on, and this is not investment advice. The planned LLM comparison arm was not run. <a href="https://github.com/HF5478/Financial-AI-Analyzer/blob/main/experiments/results/E4_earnings_direction.md">Full report</a></p>
+
+  <h3>E2 and E3: grounded writer vs free writer</h3>
+  <div class="note">
+    <p><strong>Summary figures.</strong> The raw outputs of these runs are not in the repository. The E2–E5 summary and CSV files in <code>experiments/results</code> come from an earlier simulated run and are not the source of these figures.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Measure</th><th>Setup</th><th class="n">Grounded</th><th class="n">Free</th></tr></thead>
+      <tbody>
+        <tr><td>E2: unsupported numbers</td><td>50 companies × 4 sections</td><td class="n">0.02%</td><td class="n">58.0%</td></tr>
+        <tr><td>E3: contradicted claims</td><td>1,268 judged claims</td><td class="n">0.3%</td><td class="n">4.1%</td></tr>
+      </tbody>
+    </table></div>
+    <p>One hosted writer and one judge model were tested. A second model labelled 40 sampled claims and agreed with the judge on 85% of them (kappa 0.57); this was not a human check. "Unsupported" includes correct numbers that are not in the ledger, so it is not an error rate.</p>
+  </div>
+
+  <h2 id="run">How to run it</h2>
+  <p>You need macOS or Linux, <a href="https://docs.astral.sh/uv/">uv</a> with Python 3.14 (uv installs it for you), and Node.js with npm. The AI report needs either <a href="https://lmstudio.ai/">LM Studio</a> running a local model or an <a href="https://openrouter.ai/">OpenRouter</a> API key; the AI Analyst chat needs the OpenRouter key.</p>
+  <h3>1. Get the code and configure</h3>
+<pre><code>git clone https://github.com/HF5478/Financial-AI-Analyzer.git
+cd Financial-AI-Analyzer/backend
+cp .env.example .env</code></pre>
+  <p>In <code>.env</code>, set <code>SEC_USER_AGENT</code> (required: the SEC asks for a contact address). <code>OPENROUTER_API_KEY</code> is only needed for hosted models.</p>
+  <h3>2. Start the backend (port 8000)</h3>
+<pre><code>uv sync
+uv run uvicorn fin_analyzer.api.main:app --port 8000</code></pre>
+  <h3>3. Start the frontend (port 5173)</h3>
+  <p>In a second terminal, from the repository root:</p>
+<pre><code>cd frontend
+npm ci
+npm run dev</code></pre>
+  <p>Open <code>http://localhost:5173</code> and search for a ticker such as <code>AAPL</code>. The first request for a company downloads its SEC data into a local cache, so it is slower.</p>
+  <h3>Tests</h3>
+<pre><code>cd backend &amp;&amp; uv run pytest -q
+cd frontend &amp;&amp; npx vitest run &amp;&amp; npx tsc -b</code></pre>
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>Prices come from Yahoo Finance through <code>yfinance</code>, which is unofficial. A stale series is served if it is blocked.</li>
+    <li>Coverage is limited to large U.S. non-financial companies.</li>
+    <li>A "verified" number is one that matches the fact ledger. It does not prove that the sentence around it is right.</li>
+  </ul>
+</main>
+<footer>
+  <p>Data: SEC EDGAR (XBRL company facts and 10-K documents), Yahoo Finance, and an S&amp;P 500 constituent snapshot.</p>
+  <p>Author: Hocine Ferhat, Bahçeşehir University, December 2026. Generative AI tools (Claude Code) were used as a coding assistant; all design decisions, checks and reported results were verified by the author.</p>
+</footer>
+</body>
+</html>
