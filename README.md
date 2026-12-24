@@ -124,55 +124,6 @@ cd backend && uv run pytest -q
 cd frontend && npx vitest run && npx tsc -b
 ```
 
-## Results
-
-### Data accuracy (E1)
-
-The reference set holds 160 values from 20 companies. 128 of them could be confirmed in the text of the rendered 10-K, and the pipeline matches all 128. Against all 160 values it matches 152; the other 8 are reported as missing, with no mismatches. See [`E1.md`](experiments/results/E1.md).
-
-### Earnings direction (E4)
-
-Walk-forward test on 3,270 company-years (2016-2024), training on years up to T-2 for test year T.
-
-| Model | Accuracy | AUC |
-|---|---|---|
-| Gradient boosting | 68.1% | 0.658 |
-| Logistic regression | 66.0% | 0.646 |
-| Majority class (baseline) | 63.6% | 0.508 |
-
-The gain is modest and partly explained by the known accruals effect. Full details and a leakage audit are in [`E4_earnings_direction.md`](experiments/results/E4_earnings_direction.md). The LLM comparison arm of E4 has not been run.
-
-### Grounding and judge experiments (E2, E3)
-
-| Measure | Setup | Grounded | Free writer |
-| --- | --- | --- | --- |
-| E2: unsupported numbers | 50 companies, 4 sections each | 0.02% | 58.0% |
-| E3: contradicted claims | 1,268 judged claims, 12 companies | 0.3% | 4.1% |
-
-One hosted writer and one judge model were tested. A second model labelled 40 sampled claims and agreed with the judge on 85% of them (Cohen's kappa 0.57); this was not a human check. "Unsupported" includes correct numbers that are not in the ledger, so it is not an error rate.
-
-The raw outputs of these runs are not in this repository. The committed `E2_E5_summary.md`, `ablation_results.csv` and `RUN.md` come from the **simulated client** (the default in `experiments/run_guard_ablation.py`) and are not the source of the figures above.
-
-To run them with a real model (needs `OPENROUTER_API_KEY`, and `JUDGE_MODEL` for E3), with your own list of tickers:
-
-```bash
-cd backend
-uv run python scripts/run_e2.py --tickers AAPL KO WMT --out data/experiments/e2_results_50.json
-uv run python scripts/run_e3.py
-```
-
-`run_e2.py` stops at a cost cap of 0.10 USD unless `--max-cost` is raised.
-
-### Re-running E1
-
-```bash
-cd backend
-uv run python ../experiments/verify_reference_text.py
-uv run python ../experiments/check_reference.py
-```
-
-`check_reference.py` rewrites `E1.md`, including the hand-added section on the rendered-filing check.
-
 ## Project layout
 
 | Path | Content |
@@ -202,14 +153,6 @@ uv run python ../experiments/check_reference.py
 - The earnings panel has survivorship bias, so treat its accuracy as an upper bound. The gain over the majority rule is 4.5 points. The model is experimental.
 - There is no authentication and CORS allows any origin. Run it locally; do not expose it to the internet as it is.
 - The optional official Loughran-McDonald dictionary is not redistributed; the code falls back to a built-in word list.
-
-## AI assistance
-
-Generative AI tools (Claude Code) were used as a coding assistant, as disclosed in the project report. All design decisions, checks and reported results were verified by the author.
-
-## Author
-
-Hocine Ferhat, 2355468. Bahçeşehir University, December 2026.
 
 ## Data sources
 

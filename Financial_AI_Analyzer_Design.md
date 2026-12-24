@@ -1,7 +1,6 @@
 # Financial AI Analyzer — Design Document & Implementation Plan
 
 **Full title:** Financial AI Analyzer: Grounded and Verified LLM Analysis of SEC Filings
-**Author:** Hocine Ferhat — Artificial Intelligence Engineering (individual project)
 **Course:** AIN 4311 Special Topics in Artificial Intelligence Engineering, 2026–27 Fall (Project 12)
 **Status:** Design frozen at end of Week 5 (21 Oct 2026). Companion report: `Financial_AI_Analyzer_Report.docx` (Sections 1–4).
 **Literature:** 22 papers in `../papers/` (PDF + Markdown each).
